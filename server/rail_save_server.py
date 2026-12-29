@@ -59,6 +59,12 @@ class OctopusHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
 
+    def end_headers(self):
+        # Prevent stale HTML/CSS/JS caching during local development
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        super().end_headers()
+
     def _send_json(self, payload, status=200):
         body = json.dumps(payload, indent=2).encode("utf-8")
         self.send_response(status)
