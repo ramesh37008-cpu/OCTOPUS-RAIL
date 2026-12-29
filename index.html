@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCTOPUS RAIL — Interactive 3D Railway Operations Control Centre</title>
+  <link rel="stylesheet" href="css/styles.css?v=9" />
+</head>
+<body>
+  <!-- Sidebar: 10 Main Navigation Pages -->
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div class="brand-badge">OCTOPUS RAIL</div>
+      <div>Railway Operations Control Centre · Digital Twin Prototype</div>
+    </div>
+    <nav class="side-nav" id="side-nav">
+      <button class="nav-item" data-view="overview">1. <span class="nav-txt">Overview</span></button>
+      <button class="nav-item active" data-view="railway">2. <span class="nav-txt">3D Railway</span></button>
+      <button class="nav-item" data-view="workflow">3. <span class="nav-txt">ON/OFF Workflow</span></button>
+      <button class="nav-item" data-view="trains">4. <span class="nav-txt">Train Control</span></button>
+      <button class="nav-item" data-view="zones">5. <span class="nav-txt">Electrical Zones</span></button>
+      <button class="nav-item" data-view="energy">6. <span class="nav-txt">Energy Monitoring</span></button>
+      <button class="nav-item" data-view="hardware">7. <span class="nav-txt">Hardware Architecture</span></button>
+      <button class="nav-item" data-view="software">8. <span class="nav-txt">Software Architecture</span></button>
+      <button class="nav-item" data-view="lab">9. <span class="nav-txt">Simulation Laboratory</span></button>
+      <button class="nav-item" data-view="reports">10. <span class="nav-txt">Test Reports</span></button>
+      <button class="nav-item" data-view="settings">11. <span class="nav-txt">Settings</span></button>
+    </nav>
+    <div class="side-footer">
+      <button class="btn btn-blue" id="btn-judge-demo">JUDGE DEMO</button>
+      <button class="btn btn-red" id="btn-global-reset">Reset System</button>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main-col">
+    <header class="topbar">
+      <div class="top-left">
+        <span class="top-title" id="top-view-title">3D Railway Digital Twin</span>
+        <span class="src-badge" id="global-src-badge">SIMULATED</span>
+      </div>
+      <div class="top-right">
+        <span style="font-size:11px; color:var(--muted);">Active Power: <strong id="top-kw" style="color:#4ade80;">0 kW</strong></span>
+        <span style="font-size:11px; color:var(--muted);">Diff: <strong id="top-pct" style="color:#fde047;">0%</strong></span>
+        <button class="btn btn-sm btn-yellow" id="btn-top-fault">Sensor Fault</button>
+        <button class="btn btn-sm btn-red" id="btn-top-estop">Emergency</button>
+      </div>
+    </header>
+
+    <!-- Live Interactive Judge Demo Bar -->
+    <div id="judge-bar">
+      <div><strong id="jd-step">JUDGE DEMO 1 / 12</strong> · <span id="jd-desc"></span></div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="btn btn-sm" id="jd-prev">Prev</button>
+        <button class="btn btn-sm btn-green" id="jd-play">Pause</button>
+        <button class="btn btn-sm" id="jd-next">Next</button>
+        <button class="btn btn-sm btn-yellow" id="jd-exit">Take Manual Control</button>
+      </div>
+    </div>
+
+    <div class="views">
+      <!-- 1. Overview -->
+      <section class="view-pane" id="view-overview"></section>
+
+      <!-- 2. Interactive 3D Railway -->
+      <section class="view-pane active" id="view-railway">
+        <div class="r3d-toolbar">
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm active" id="btn-mode-one">One-by-One</button>
+            <button class="btn btn-sm" id="btn-mode-multi">Multi-Train</button>
+            <span style="width:1px; height:18px; background:var(--border); margin:0 2px;"></span>
+            <button class="btn btn-sm btn-green" data-tbtn="TR-01" title="Vande Bharat → Outer Oval">TR-01</button>
+            <button class="btn btn-sm" data-tbtn="TR-02" title="WAP-7 → Station Bypass">TR-02</button>
+            <button class="btn btn-sm" data-tbtn="TR-03" title="WAG-9 Freight → Inner Oval">TR-03</button>
+            <button class="btn btn-sm" data-tbtn="TR-04" title="MEMU → Reverse Bypass">TR-04</button>
+            <button class="btn btn-sm" id="btn-auto-cycle">Auto Cycle 1→4</button>
+            <button class="btn btn-sm btn-blue" id="btn-open-workflow">Workflow</button>
+            <span style="display:inline-flex; align-items:center; gap:5px; font-size:11px; margin-left:4px;">
+              Speed <input type="range" id="main-speed" min="15" max="150" value="76" style="width:86px"/>
+              <strong id="main-speed-val" style="color:#fde047;">76 km/h</strong>
+            </span>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm active" data-cam="corridor">Corridor</button>
+            <button class="btn btn-sm" data-cam="top">Top</button>
+            <button class="btn btn-sm" data-cam="side">Side</button>
+            <button class="btn btn-sm" data-cam="tss">TSS</button>
+            <button class="btn btn-sm" data-cam="control">Control</button>
+            <button class="btn btn-sm" data-cam="reset">Reset Cam</button>
+            <select id="sel-follow-train" title="Train to follow">
+              <option value="TR-01">TR-01</option>
+              <option value="TR-02">TR-02</option>
+              <option value="TR-03">TR-03</option>
+              <option value="TR-04">TR-04</option>
+            </select>
+            <button class="btn btn-sm" id="btn-follow-cam">Follow</button>
+            <button class="btn btn-sm" id="btn-auto-orbit">Auto-Orbit</button>
+            <button class="btn btn-sm active" id="btn-labels">Labels</button>
+            <button class="btn btn-sm" id="btn-conns">Connections</button>
+            <button class="btn btn-sm active" id="btn-yard">Yard: ON</button>
+            <button class="btn btn-sm" id="btn-daynight">Day/Night</button>
+          </div>
+        </div>
+        <div class="r3d-wrap">
+          <div id="scene3d"></div>
+          <div id="sec-badges-layer"></div>
+          <div class="zone-mini-strip" id="zone-mini-strip"></div>
+
+          <div class="r3d-hud">
+            <div style="font-size:11.5px; font-weight:700; color:#93c5fd; margin-bottom:4px;">LIVE CORRIDOR TELEMETRY</div>
+            <div style="font-size:11px; color:#cbd5e1;">Running: <strong id="h-run" style="color:#4ade80;">TR-01</strong></div>
+            <div style="font-size:11px; color:#cbd5e1;">Active Zones: <strong id="h-act" style="color:#fde047;">0 / 16</strong></div>
+            <div style="font-size:11px; color:#cbd5e1;">Safety: <strong id="h-safe" style="color:#4ade80;">NORMAL</strong></div>
+            <div style="font-size:11px; color:#cbd5e1;">Signals / Sep: <strong id="h-sig" style="color:#93c5fd;">0 holds · Clear</strong></div>
+          </div>
+
+          <div class="wf-banner" id="wf-3d-banner">
+            <strong id="wfb-title" style="color:#4ade80;">STAGE 1</strong>
+            <span id="wfb-desc" style="overflow:hidden; text-overflow:ellipsis;"></span>
+            <button class="btn btn-sm" id="wfb-close">&times;</button>
+          </div>
+
+          <div class="r3d-popover" id="r3d-pop">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:6px;">
+              <strong id="pop-title" style="color:#93c5fd; font-size:12px;">Inspector</strong>
+              <button class="btn btn-sm" id="pop-close">&times;</button>
+            </div>
+            <div id="pop-body" style="font-size:11.2px; color:#cbd5e1; line-height:1.45;"></div>
+          </div>
+
+          <div class="toast" id="r3d-toast"></div>
+          <div style="position:absolute; bottom:8px; left:10px; right:10px; background:rgba(6,11,20,0.86); border:1px solid #253552; border-radius:4px; padding:5px 10px; font-size:10.5px; color:#cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; user-select:none;">
+            <span><strong style="color:#4ade80">● GREEN / AMBER WIRE:</strong> Active Zone Powered (Under/Ahead of Train) &nbsp;|&nbsp; <strong style="color:#94a3b8">● DARK WIRE:</strong> Standby / OFF (Saving Idle Loss) &nbsp;|&nbsp; <strong style="color:#f87171">▮ RED DIVIDER:</strong> Neutral Section Gap</span>
+            <span style="color:#93c5fd">228m × 88m Expanded Layout · 10m Track Gap · Click any Zone Badge or Building to Explain</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3..11 Views -->
+      <section class="view-pane" id="view-workflow"></section>
+      <section class="view-pane" id="view-trains"></section>
+      <section class="view-pane" id="view-zones"></section>
+      <section class="view-pane" id="view-energy"></section>
+      <section class="view-pane" id="view-hardware"></section>
+      <section class="view-pane" id="view-software"></section>
+      <section class="view-pane" id="view-lab"></section>
+      <section class="view-pane" id="view-reports"></section>
+      <section class="view-pane" id="view-settings"></section>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="js/octopus_data.js?v=9"></script>
+  <script src="js/sim_engine.js?v=9"></script>
+  <script src="js/scene3d.js?v=9"></script>
+  <script src="js/ui_views.js?v=9"></script>
+  <script>
+    (function () {
+      const DATA = window.OCTOPUS_DATA;
+      const sim = new window.OctopusSimEngine();
+      let scene3d = null;
+      let activeView = 'railway';
+      const updaters = {};
+
+      const titles = {
+        overview: 'Project Overview & Phase 1 Audit',
+        railway: '3D Railway Digital Twin',
+        workflow: 'Live 7-Stage ON/OFF Workflow',
+        trains: 'Train Control Panel (4 Independent Trains)',
+        zones: 'Electrical Zone Management (16 Zones)',
+        energy: 'Energy Monitoring (Real Formulas)',
+        hardware: 'Hardware Architecture & ON/OFF Control Stack',
+        software: 'Software Architecture Stack',
+        lab: 'Simulation Laboratory (TEST 01–09)',
+        reports: 'Test Reports & Event Audit Log',
+        settings: 'Settings & Live Hardware Adapter'
+      };
+
+      function showToast(msg, ok = false) {
+        const el = document.getElementById('r3d-toast');
+        el.textContent = msg;
+        el.className = 'toast open' + (ok ? ' ok' : '');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('open'), 4000);
+      }
+
+      function navTo(viewId) {
+        activeView = viewId;
+        document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+        document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'view-' + viewId));
+        document.getElementById('top-view-title').textContent = titles[viewId] || viewId;
+        if (viewId === 'railway' && scene3d) requestAnimationFrame(() => scene3d.onResize());
+        if (updaters[viewId]) updaters[viewId]();
+      }
+      document.querySelectorAll('.nav-item[data-view]').forEach(b => b.addEventListener('click', () => navTo(b.dataset.view)));
+
+      // Section badges & compact 16-zone mini-strip
+      const badgesLayer = document.getElementById('sec-badges-layer');
+      const miniStrip = document.getElementById('zone-mini-strip');
+      const badgeEls = {};
+      const miniEls = {};
+      DATA.sections.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'sec-badge';
+        el.textContent = s.shortLabel;
+        el.addEventListener('click', () => openZonePopover(s.id));
+        badgesLayer.appendChild(el);
+        badgeEls[s.id] = el;
+
+        const mp = document.createElement('span');
+        mp.className = 'zm-pill';
+        mp.textContent = s.shortLabel.replace(/\s+/g, '');
+        mp.title = s.name;
+        mp.addEventListener('click', () => openZonePopover(s.id));
+        miniStrip.appendChild(mp);
+        miniEls[s.id] = mp;
+      });
+
+      function openZonePopover(zoneId) {
+        const z = sim.zones[zoneId];
+        if (!z) return;
+        document.getElementById('pop-title').textContent = z.name;
+        document.getElementById('pop-body').innerHTML = `
+          <div><strong>Status:</strong> ${z.status} (${z.permission})</div>
+          <div><strong>V / I / PF:</strong> ${z.voltageV} V · ${z.currentA} A · PF ${z.powerFactor}</div>
+          <div><strong>Power / Energy:</strong> ${z.powerKw} kW · ${z.energyKwh.toFixed(2)} kWh</div>
+          <div><strong>Alert:</strong> ${z.alert}</div>
+          <div style="display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-green" id="pz-on">Active (Sim)</button>
+            <button class="btn btn-sm btn-yellow" id="pz-off">Standby (Sim)</button>
+            <button class="btn btn-sm btn-red" id="pz-flt">Fault</button>
+          </div>
+        `;
+        document.getElementById('r3d-pop').classList.add('open');
+        document.getElementById('pz-on').onclick = () => { const r = sim.setZoneCommand(zoneId, 'ACTIVE'); showToast(r.msg, r.allowed); };
+        document.getElementById('pz-off').onclick = () => { const r = sim.setZoneCommand(zoneId, 'STANDBY'); showToast(r.msg, r.allowed); };
+        document.getElementById('pz-flt').onclick = () => { const r = sim.setZoneCommand(zoneId, 'FAULT'); showToast(r.msg, false); };
+      }
+
+      function openHardwarePopover(hwId) {
+        const h = DATA.hardware.find(x => x.id === hwId);
+        if (!h) return;
+        document.getElementById('pop-title').textContent = h.name;
+        document.getElementById('pop-body').innerHTML = `<div><strong>Rating:</strong> ${h.rating}</div><div><strong>Function:</strong> ${h.fn}</div><div><strong>Status:</strong> ${h.status} · ${h.origin}</div>`;
+        document.getElementById('r3d-pop').classList.add('open');
+      }
+
+      function openTrainPopover(tid) {
+        const t = sim.getTrain(tid);
+        document.getElementById('pop-title').textContent = `${t.id} — ${t.name}`;
+        document.getElementById('pop-body').innerHTML = `<div><strong>Status:</strong> ${t.status} · <span class="sig-dot sig-${t.signalAspect}"></span>${t.signalAspect}</div><div><strong>Rule:</strong> ${t.holdReason || 'Clear'}</div><div><strong>Zone:</strong> ${t.currentZone} → ${t.upcomingZone}</div><div><strong>Speed:</strong> ${Math.round(t.actualSpeedKmh)} / ${t.speedKmh} km/h</div>`;
+        document.getElementById('r3d-pop').classList.add('open');
+      }
+
+      document.getElementById('pop-close').addEventListener('click', () => document.getElementById('r3d-pop').classList.remove('open'));
+
+      // Render secondary views
+      updaters.overview = window.OCTOPUS_VIEWS.renderOverview(document.getElementById('view-overview'), sim, navTo);
+      updaters.workflow = window.OCTOPUS_VIEWS.renderWorkflow(document.getElementById('view-workflow'), sim, (stage) => {
+        navTo('railway');
+        if (scene3d) {
+          scene3d.showConnections = Boolean(stage.conns);
+          document.getElementById('btn-conns').classList.toggle('active', scene3d.showConnections);
+          if (stage.cam) scene3d.setCameraPreset(stage.cam);
+        }
+        document.getElementById('wfb-title').textContent = `STAGE ${stage.id}: ${stage.title}`;
+        document.getElementById('wfb-desc').textContent = `${stage.hwBench} | ${stage.hwReal}`;
+        document.getElementById('wf-3d-banner').classList.add('open');
+      });
+      document.getElementById('btn-open-workflow').addEventListener('click', () => navTo('workflow'));
+      document.getElementById('wfb-close').addEventListener('click', () => document.getElementById('wf-3d-banner').classList.remove('open'));
+      updaters.trains = window.OCTOPUS_VIEWS.renderTrainControl(document.getElementById('view-trains'), sim, (tid) => {
+        navTo('railway');
+        if (scene3d) { scene3d.followTrainId = tid; scene3d.setCameraPreset('follow'); }
+        document.getElementById('sel-follow-train').value = tid;
+      });
+      updaters.zones = window.OCTOPUS_VIEWS.renderElectricalZones(document.getElementById('view-zones'), sim, (zid) => {
+        navTo('railway'); openZonePopover(zid);
+      });
+      updaters.energy = window.OCTOPUS_VIEWS.renderEnergyMonitoring(document.getElementById('view-energy'), sim);
+      window.OCTOPUS_VIEWS.renderHardware(document.getElementById('view-hardware'));
+      window.OCTOPUS_VIEWS.renderSoftware(document.getElementById('view-software'));
+      window.OCTOPUS_VIEWS.renderLab(document.getElementById('view-lab'), sim);
+      updaters.reports = window.OCTOPUS_VIEWS.renderReports(document.getElementById('view-reports'), sim);
+      updaters.settings = window.OCTOPUS_VIEWS.renderSettings(document.getElementById('view-settings'), sim);
+
+      // One-by-One vs Multi-Train Dispatch + Main Speed Slider + Auto Cycle 1->4
+      let multiMode = false;
+      let autoCycleTimer = null;
+      let autoCycleIdx = 0;
+
+      function stopAutoCycle() {
+        if (autoCycleTimer) { clearInterval(autoCycleTimer); autoCycleTimer = null; }
+        document.getElementById('btn-auto-cycle').classList.remove('active');
+      }
+
+      document.getElementById('btn-mode-one').addEventListener('click', () => {
+        multiMode = false;
+        document.getElementById('btn-mode-one').classList.add('active');
+        document.getElementById('btn-mode-multi').classList.remove('active');
+        const activeId = document.getElementById('sel-follow-train').value;
+        sim.runOneByOne(activeId);
+      });
+      document.getElementById('btn-mode-multi').addEventListener('click', () => {
+        stopAutoCycle();
+        multiMode = true;
+        document.getElementById('btn-mode-multi').classList.add('active');
+        document.getElementById('btn-mode-one').classList.remove('active');
+      });
+
+      document.querySelectorAll('[data-tbtn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoCycle();
+          const tid = btn.dataset.tbtn;
+          if (!multiMode) {
+            sim.runOneByOne(tid);
+            document.getElementById('sel-follow-train').value = tid;
+            if (scene3d) scene3d.followTrainId = tid;
+          } else {
+            const tr = sim.getTrain(tid);
+            sim.setTrainStatus(tid, tr.status === 'RUNNING' ? 'STOPPED' : 'RUNNING');
+            document.getElementById('sel-follow-train').value = tid;
+          }
+          refreshUi(true);
+        });
+      });
+
+      document.getElementById('btn-auto-cycle').addEventListener('click', (e) => {
+        if (autoCycleTimer) { stopAutoCycle(); return; }
+        multiMode = false;
+        document.getElementById('btn-mode-one').classList.add('active');
+        document.getElementById('btn-mode-multi').classList.remove('active');
+        e.target.classList.add('active');
+        const ids = ['TR-01', 'TR-02', 'TR-03', 'TR-04'];
+        autoCycleIdx = 0;
+        sim.runOneByOne(ids[0]);
+        document.getElementById('sel-follow-train').value = ids[0];
+        autoCycleTimer = setInterval(() => {
+          autoCycleIdx = (autoCycleIdx + 1) % ids.length;
+          sim.runOneByOne(ids[autoCycleIdx]);
+          document.getElementById('sel-follow-train').value = ids[autoCycleIdx];
+          if (scene3d) scene3d.followTrainId = ids[autoCycleIdx];
+        }, 12000);
+      });
+
+      document.getElementById('main-speed').addEventListener('input', (e) => {
+        const kmh = Number(e.target.value);
+        document.getElementById('main-speed-val').textContent = `${kmh} km/h`;
+        if (multiMode) sim.setAllRunningSpeed(kmh);
+        else sim.setTrainSpeed(document.getElementById('sel-follow-train').value, kmh);
+      });
+
+      document.getElementById('btn-auto-orbit').addEventListener('click', (e) => {
+        if (!scene3d) return;
+        scene3d.autoOrbit = !scene3d.autoOrbit;
+        e.target.classList.toggle('active', scene3d.autoOrbit);
+      });
+
+      // Toolbar controls
+      document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
+        if (scene3d) scene3d.autoOrbit = false;
+        document.getElementById('btn-auto-orbit').classList.remove('active');
+        document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('active'));
+        document.getElementById('btn-follow-cam').classList.remove('active');
+        const targetHighlight = b.dataset.cam === 'reset' ? document.querySelector('[data-cam="corridor"]') : b;
+        if (targetHighlight) targetHighlight.classList.add('active');
+        if (scene3d) scene3d.setCameraPreset(b.dataset.cam);
+      }));
+      document.getElementById('btn-follow-cam').addEventListener('click', (e) => {
+        if (!scene3d) return;
+        document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('active'));
+        e.target.classList.add('active');
+        scene3d.followTrainId = document.getElementById('sel-follow-train').value;
+        scene3d.setCameraPreset('follow');
+      });
+      document.getElementById('btn-labels').addEventListener('click', e => {
+        if (!scene3d) return;
+        scene3d.showLabels = !scene3d.showLabels;
+        e.target.classList.toggle('active', scene3d.showLabels);
+      });
+      document.getElementById('btn-conns').addEventListener('click', e => {
+        if (!scene3d) return;
+        scene3d.showConnections = !scene3d.showConnections;
+        e.target.classList.toggle('active', scene3d.showConnections);
+      });
+      document.getElementById('btn-yard').addEventListener('click', e => {
+        sim.parkedEnabled = !sim.parkedEnabled;
+        e.target.classList.toggle('active', sim.parkedEnabled);
+        e.target.textContent = sim.parkedEnabled ? 'Yard Train: ON' : 'Yard Train: OFF';
+      });
+      document.getElementById('btn-daynight').addEventListener('click', e => {
+        if (!scene3d) return;
+        const nextDay = !scene3d.isDay;
+        scene3d.setDayMode(nextDay);
+        e.target.classList.toggle('active', nextDay);
+        e.target.textContent = nextDay ? 'Mode: Day' : 'Day / Night';
+      });
+      document.getElementById('btn-top-fault').addEventListener('click', e => {
+        sim.sensorFault = !sim.sensorFault;
+        e.target.classList.toggle('active', sim.sensorFault);
+        sim.logEvent('SENSOR_FAULT', 'ALL', `Sensor fault = ${sim.sensorFault} (Fail-Safe holds active zones ON).`, sim.sensorFault ? 'ALERT' : 'INFO');
+        showToast(sim.sensorFault ? 'SENSOR FAULT ACTIVE — Fail-Safe holds non-faulted zones ON' : 'Sensor fault cleared', !sim.sensorFault);
+      });
+      document.getElementById('btn-top-estop').addEventListener('click', e => {
+        sim.setEmergency(!sim.emergencyActive);
+        e.target.classList.toggle('active', sim.emergencyActive);
+        showToast(sim.emergencyActive ? 'EMERGENCY SAFE-STATE ACTIVE — All trains stopped' : 'Emergency cleared', !sim.emergencyActive);
+      });
+      document.getElementById('btn-global-reset').addEventListener('click', () => {
+        stopAutoCycle();
+        multiMode = false;
+        document.getElementById('btn-mode-one').classList.add('active');
+        document.getElementById('btn-mode-multi').classList.remove('active');
+        document.getElementById('main-speed').value = 76;
+        document.getElementById('main-speed-val').textContent = '76 km/h';
+        if (scene3d) scene3d.autoOrbit = false;
+        document.getElementById('btn-auto-orbit').classList.remove('active');
+        sim.resetAll();
+        refreshUi(true);
+        showToast('System reset completed', true);
+      });
+
+      // Live Interactive 12-Step Judge Demo
+      let jdActive = false, jdIdx = 0, jdPlaying = false, jdTimer = null;
+      function applyJudgeStep(i) {
+        jdIdx = (i + DATA.judgeSteps.length) % DATA.judgeSteps.length;
+        const st = DATA.judgeSteps[jdIdx];
+        document.getElementById('jd-step').textContent = `JUDGE DEMO ${st.step} / 12: ${st.title}`;
+        document.getElementById('jd-desc').textContent = st.desc;
+        navTo(st.view);
+        if (scene3d) {
+          if (st.followTrain) scene3d.followTrainId = st.followTrain;
+          if (st.showConnections !== undefined) {
+            scene3d.showConnections = st.showConnections;
+            document.getElementById('btn-conns').classList.toggle('active', st.showConnections);
+          }
+          if (st.camera) scene3d.setCameraPreset(st.camera);
+        }
+      }
+      function stopJudge() {
+        jdActive = false; jdPlaying = false;
+        if (jdTimer) { clearInterval(jdTimer); jdTimer = null; }
+        document.getElementById('judge-bar').classList.remove('open');
+      }
+      document.getElementById('btn-judge-demo').addEventListener('click', () => {
+        if (jdActive) { stopJudge(); return; }
+        jdActive = true; jdPlaying = true;
+        document.getElementById('judge-bar').classList.add('open');
+        document.getElementById('jd-play').textContent = 'Pause';
+        applyJudgeStep(0);
+        jdTimer = setInterval(() => { if (jdPlaying && jdIdx < DATA.judgeSteps.length - 1) applyJudgeStep(jdIdx + 1); }, 4500);
+      });
+      document.getElementById('jd-prev').addEventListener('click', () => applyJudgeStep(jdIdx - 1));
+      document.getElementById('jd-next').addEventListener('click', () => applyJudgeStep(jdIdx + 1));
+      document.getElementById('jd-play').addEventListener('click', e => { jdPlaying = !jdPlaying; e.target.textContent = jdPlaying ? 'Pause' : 'Play'; });
+      document.getElementById('jd-exit').addEventListener('click', stopJudge);
+
+      // Initialize 3D Scene last
+      let lastTickUi = 0;
+      function refreshUi(force = false) {
+        const now = performance.now();
+        if (!force && now - lastTickUi < 240) return;
+        lastTickUi = now;
+
+        const sb = document.getElementById('global-src-badge');
+        sb.textContent = sim.dataSource;
+        sb.className = 'src-badge' + (sim.dataSource === 'LIVE HARDWARE' ? ' live' : (sim.dataSource === 'IMPORTED DATA' ? ' imp' : ''));
+        document.getElementById('top-kw').textContent = `${sim.liveTotalKw.toFixed(0)} kW`;
+        document.getElementById('top-pct').textContent = `${sim.savedPct}%`;
+
+        const running = sim.trains.filter(t => t.status === 'RUNNING').map(t => t.id);
+        document.getElementById('h-run').textContent = running.length ? running.join(', ') : 'NONE';
+        const actCount = Object.values(sim.zones).filter(z => z.status === 'ACTIVE').length;
+        document.getElementById('h-act').textContent = `${actCount} / ${DATA.sections.length}`;
+        document.getElementById('h-safe').textContent = sim.emergencyActive ? 'EMERGENCY' : (sim.sensorFault || sim.commFailure ? 'FAIL-SAFE ON' : 'NORMAL');
+        document.getElementById('h-sig').textContent = `${sim.signalHoldsCount} hold${sim.signalHoldsCount === 1 ? '' : 's'} · ${sim.minTrainSeparationM === 999 ? 'Clear' : sim.minTrainSeparationM + 'm'}`;
+
+        DATA.sections.forEach(m => {
+          const z = sim.zones[m.id];
+          const el = badgeEls[m.id];
+          if (el) {
+            el.className = 'sec-badge ' + (z.status === 'FAULT' ? 'fault' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'active' : '')));
+            el.textContent = `${z.shortLabel} · ${z.status === 'FAULT' ? 'FLT' : (z.sharedHold ? 'HOLD' : (z.status === 'ACTIVE' ? 'ON' : 'OFF'))}`;
+          }
+          const mp = miniEls[m.id];
+          if (mp) {
+            mp.className = 'zm-pill ' + (z.status === 'FAULT' ? 'fault' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'on' : '')));
+          }
+        });
+        document.querySelectorAll('[data-tbtn]').forEach(b => {
+          const tr = sim.getTrain(b.dataset.tbtn);
+          b.classList.toggle('btn-green', tr.status === 'RUNNING');
+        });
+
+        if (updaters[activeView]) updaters[activeView]();
+      }
+
+      scene3d = new window.OctopusScene3D(document.getElementById('scene3d'), sim, {
+        onOrbitStop: () => document.getElementById('btn-auto-orbit').classList.remove('active'),
+        onPick: (data) => {
+          if (data.kind === 'section') openZonePopover(data.id);
+          else if (data.kind === 'hardware') openHardwarePopover(data.id);
+          else if (data.kind === 'train') openTrainPopover(data.id);
+        },
+        onTick: () => refreshUi(),
+        onFrame: (inst) => {
+          const s = inst || scene3d;
+          if (s) s.projectSectionBadges(badgeEls);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

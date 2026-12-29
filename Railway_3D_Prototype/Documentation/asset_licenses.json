@@ -1,0 +1,33 @@
+{
+  "hdri_downloaded": true,
+  "assets": [
+    {
+      "name": "moonlit_golf",
+      "type": "HDRI (2K)",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/moonlit_golf",
+      "file": "moonlit_golf_2k.hdr"
+    },
+    {
+      "name": "gravel_road",
+      "type": "PBR Texture (1K)",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/gravel_road",
+      "prefix": "ballast_gravel"
+    },
+    {
+      "name": "concrete_floor_worn_001",
+      "type": "PBR Texture (1K)",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "prefix": "concrete_slab"
+    },
+    {
+      "name": "metal_plate",
+      "type": "PBR Texture (1K)",
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/metal_plate",
+      "prefix": "steel_metal"
+    }
+  ]
+}

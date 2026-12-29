@@ -1,0 +1,31 @@
+{
+  "python": "C:\\Users\\Ramesh.k\\AppData\\Local\\Programs\\Python\\Python313\\python.EXE",
+  "blender": "C:\\Users\\Ramesh.k\\.gemini\\antigravity\\scratch\\rail-save-ai\\Railway_3D_Prototype\\Software\\blender-5.3.1-windows-x64\\blender.exe",
+  "ffmpeg": "C:\\Users\\Ramesh.k\\.gemini\\antigravity\\scratch\\rail-save-ai\\Railway_3D_Prototype\\Software\\ffmpeg-9.1-essentials_build\\bin\\ffmpeg.exe",
+  "textures": [
+    "ballast_gravel_diff_1k.jpg",
+    "ballast_gravel_nor_1k.jpg",
+    "ballast_gravel_rough_1k.jpg",
+    "concrete_slab_diff_1k.jpg",
+    "concrete_slab_nor_1k.jpg",
+    "concrete_slab_rough_1k.jpg",
+    "moonlit_golf_2k.hdr",
+    "steel_metal_diff_1k.jpg",
+    "steel_metal_nor_1k.jpg",
+    "steel_metal_rough_1k.jpg"
+  ],
+  "models": [
+    "octopus_starter_scene.glb"
+  ],
+  "blend_files": [
+    "octopus_railway_starter.blend"
+  ],
+  "renders": [
+    "octopus_preview.png"
+  ],
+  "videos": [
+    "octopus_preview.mp4"
+  ],
+  "blender_version": "Blender 5.3.1",
+  "ffmpeg_version": "ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+}

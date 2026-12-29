@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCTOPUS — 3-Track Railway Traction Power Network &amp; 3D Prototype</title>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <style>
+    :root {
+      --navy: #0b1f33; --navy-2: #12304d; --bg: #f3f5f8;
+      --surface: #ffffff; --surface-alt: #f8fafc;
+      --border: #d5dce4; --border-soft: #e6ebf1;
+      --text: #1a2634; --muted: #5b6b7d;
+      --green: #15803d; --green-bg: #eefaf2; --green-bd: #86efac;
+      --blue: #1d4ed8; --blue-bg: #eff6ff; --blue-bd: #93c5fd;
+      --teal: #0f766e; --teal-bg: #f0fdfa; --teal-bd: #5eead4;
+      --amber: #b45309; --amber-bg: #fffbeb; --amber-bd: #fcd34d;
+      --red: #b91c1c; --red-bg: #fef2f2; --red-bd: #fca5a5;
+      --off: #64748b; --off-bg: #f1f5f9;
+      --shadow: 0 1px 2px rgba(11,31,51,.05), 0 4px 14px rgba(11,31,51,.04);
+      --radius: 8px;
+      --font: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --mono: "Consolas", "SFMono-Regular", Menlo, Monaco, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+    /* Header */
+    .topbar { background: #071422; color: #fff; border-bottom: 2px solid #22c55e; position: sticky; top: 0; z-index: 80; }
+    .topbar-inner { max-width: 1540px; margin: 0 auto; padding: 0 22px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 11px; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 6px; border: 1px solid rgba(134,239,172,.38); background: rgba(21,128,61,.2); display: grid; place-items: center; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 1.4px; }
+    .brand-sub { font-size: 10px; color: #9ec0dc; letter-spacing: .45px; text-transform: uppercase; }
+    .nav-tabs { display: flex; gap: 2px; align-items: center; }
+    .nav-btn { background: none; border: none; border-bottom: 2px solid transparent; color: #cbd5e1; font-family: var(--font); font-size: 12.5px; font-weight: 600; padding: 19px 13px 17px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .nav-btn:hover { color: #fff; } .nav-btn.active { color: #fff; border-bottom-color: #4ade80; }
+    .nav-badge { background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 999px; display: none; }
+    .nav-badge.show { display: inline-block; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 4px; border: 1px solid rgba(134,239,172,.45); background: rgba(21,128,61,.25); color: #dcfce7; white-space: nowrap; }
+    .status-pill.fault { background: rgba(180,83,9,.38); border-color: #fcd34d; color: #fef3c7; }
+    .status-pill.estop { background: rgba(185,28,28,.48); border-color: #fca5a5; color: #fee2e2; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+    .status-pill.fault .dot { background: #fbbf24; } .status-pill.estop .dot { background: #f87171; }
+
+    /* Layout */
+    .container { max-width: 1540px; margin: 0 auto; padding: 14px 22px 42px; }
+    .view-panel { display: none; } .view-panel.active { display: block; }
+    .banner { display: none; padding: 9px 15px; border-radius: 6px; margin-bottom: 11px; font-size: 12.2px; font-weight: 600; align-items: center; justify-content: space-between; gap: 12px; }
+    .banner.show { display: flex; }
+    .banner.fault { background: var(--amber-bg); border: 1px solid var(--amber-bd); color: var(--amber); }
+    .banner.estop { background: var(--red-bg); border: 1px solid var(--red-bd); color: var(--red); }
+
+    /* Cards & Grids */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+    .card.dark-shell { background: #07111e; border-color: #1f334b; }
+    .card-hd { padding: 10px 14px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface-alt); }
+    .card-title { font-size: 11.2px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .5px; }
+    .card-bd { padding: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-asymm { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font); font-size: 11.8px; font-weight: 600; padding: 6px 11px; border-radius: 5px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; white-space: nowrap; }
+    .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+    .btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); }
+    .btn-amber.active { background: var(--amber); border-color: var(--amber); color: #fff; }
+    .btn-estop { background: var(--red); border-color: #7f1d1d; color: #fff; font-weight: 700; }
+    .btn-estop.engaged { background: #fff; color: var(--red); border: 2px solid var(--red); }
+    .btn-sm { padding: 4.5px 9px; font-size: 11px; }
+    .btn-cam { transition: none; }
+
+    .dark-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 8px 12px; background: #0c1b2c; border-bottom: 1px solid #1e344d; }
+    .dark-bar .btn { background: #13283f; border-color: #294666; color: #e2e8f0; }
+    .dark-bar .btn:hover { background: #1c3a5c; border-color: #46709e; }
+    .dark-bar .btn-green { background: #15803d; border-color: #22c55e; color: #fff; }
+    .dark-bar .btn-teal { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+    .dark-bar .btn-toggle.on { background: rgba(21,128,61,.32); border-color: #4ade80; color: #bbf7d0; }
+    .dark-bar .btn-amber { background: rgba(180,83,9,.28); border-color: #f59e0b; color: #fde68a; }
+    .dark-bar .btn-amber.active { background: #b45309; color: #fff; }
+    .dark-bar .btn-red-outline { background: rgba(185,28,28,.22); border-color: #f87171; color: #fecaca; }
+    .dark-bar .btn-red-outline.active { background: #b91c1c; color: #fff; }
+    .dark-bar .btn-estop { background: #b91c1c; border-color: #ef4444; color: #fff; }
+    .dark-bar .btn-estop.engaged { background: #fff; color: #b91c1c; }
+    .ctrl-grp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    /* Hero */
+    .hero { background: linear-gradient(125deg, #06101c 0%, #0d2238 58%, #10324e 100%); color: #fff; border-radius: var(--radius); padding: 36px 38px; margin-bottom: 16px; display: grid; grid-template-columns: 1.45fr 1fr; gap: 34px; align-items: center; border: 1px solid #1b3652; }
+    .hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #4ade80; margin-bottom: 8px; }
+    .hero h1 { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: .6px; margin-bottom: 8px; }
+    .hero h2 { font-size: 17px; font-weight: 500; color: #d6e4f2; margin-bottom: 12px; }
+    .hero p { font-size: 13.6px; color: #b9cbdc; max-width: 600px; margin-bottom: 20px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); padding: 18px; border-radius: 6px; }
+    .hstat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #9eb4ca; }
+    .hstat-val { font-family: var(--mono); font-size: 19px; font-weight: 700; color: #fff; margin-top: 2px; }
+    .hstat-sub { font-size: 10.6px; color: #8da5be; }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 11px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; box-shadow: var(--shadow); }
+    .kpi-lbl { font-size: 9.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .45px; color: var(--muted); }
+    .kpi-val { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpi-val.green { color: var(--green); }
+    .kpi-sub { font-size: 10.5px; color: var(--muted); }
+
+    /* 3D Viewport */
+    .viewport-wrap { position: relative; width: 100%; height: 515px; background: #060f1b; overflow: hidden; }
+    #threeCanvas { width: 100%; height: 100%; display: block; outline: none; }
+    .vp-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; flex-wrap: wrap; }
+    .vp-badge { pointer-events: auto; background: rgba(7,17,30,.88); border: 1px solid rgba(148,163,184,.32); color: #fff; border-radius: 6px; padding: 6px 11px; }
+    .vp-badge strong { font-size: 11.5px; letter-spacing: .5px; color: #86efac; display: block; }
+    .vp-badge span { font-size: 10.2px; color: #cbd5e1; font-family: var(--mono); }
+    .vp-cams { pointer-events: auto; background: rgba(7,17,30,.88); border: 1px solid rgba(148,163,184,.3); border-radius: 6px; padding: 4px 7px; display: flex; gap: 4px; flex-wrap: wrap; }
+    .vp-cams .btn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: #e2e8f0; }
+    .vp-cams .btn-cam.active { background: #15803d; border-color: #4ade80; color: #fff; }
+
+    .vp-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none; flex-wrap: wrap; }
+    .scoreboard { pointer-events: auto; background: rgba(6,14,24,.92); border: 1px solid rgba(148,163,184,.32); border-radius: 6px; padding: 6px 9px; display: flex; flex-direction: column; gap: 3px; }
+    .sb-row { display: flex; align-items: center; gap: 3.5px; font-family: var(--mono); font-size: 9px; color: #e2e8f0; }
+    .sb-lbl { width: 42px; font-weight: 700; color: #9ec0dc; }
+    .sb-cell { width: 46px; text-align: center; padding: 2px 0; border-radius: 3px; font-weight: 700; font-size: 8.5px; border: 1px solid #334155; color: #94a3b8; background: #0f172a; }
+    .sb-cell.ON, .sb-cell.LOCKED { background: #14532d; border-color: #4ade80; color: #dcfce7; }
+    .sb-cell.PRE-ON { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+    .sb-cell.SWITCH { background: #134e4a; border-color: #2dd4bf; color: #ccfbf1; }
+    .sb-cell.HOLD, .sb-cell.FAILSAFE-ON { background: #78350f; border-color: #fbbf24; color: #fef3c7; }
+    .sb-cell.FAULT, .sb-cell.ESTOP { background: #7f1d1d; border-color: #f87171; color: #fee2e2; }
+    .sb-cell.PTW-OFF { background: #3b0764; border-color: #c084fc; color: #f3e8ff; }
+    .vp-legend { pointer-events: auto; background: rgba(6,14,24,.90); border: 1px solid rgba(148,163,184,.28); border-radius: 6px; padding: 6px 10px; display: flex; gap: 9px; flex-wrap: wrap; font-size: 10.2px; color: #e2e8f0; font-weight: 600; }
+    .lg-dot { display: inline-flex; align-items: center; gap: 4px; }
+    .lg-sw { width: 11px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    /* Shared UI */
+    .pillar { border: 1px solid var(--border); border-top: 3px solid var(--navy); border-radius: 6px; padding: 13px 15px; background: #fff; }
+    .pillar.green { border-top-color: var(--green); } .pillar.blue { border-top-color: var(--blue); }
+    .pillar.teal { border-top-color: var(--teal); } .pillar.amber { border-top-color: var(--amber); }
+    .pillar h3 { font-size: 13px; color: var(--navy); margin-bottom: 4px; } .pillar p { font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid var(--border-soft); }
+    th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .38px; color: var(--muted); background: var(--surface-alt); }
+    td.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-flex; align-items: center; font-size: 9.8px; font-weight: 700; padding: 2px 6px; border-radius: 3px; border: 1px solid transparent; white-space: nowrap; }
+    .badge.OFF { background: var(--off-bg); color: var(--off); border-color: #cbd5e1; }
+    .badge.PRE-ON { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+    .badge.ON, .badge.LOCKED { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+    .badge.SWITCH { background: var(--teal-bg); color: var(--teal); border-color: var(--teal-bd); }
+    .badge.HOLD, .badge.FAILSAFE-ON, .badge.WARN { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+    .badge.FAULT, .badge.ESTOP, .badge.CRITICAL { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+    .badge.PTW-OFF { background: #f5f3ff; color: #6d28d9; border-color: #c4b5fd; }
+
+    .filter-pills { display: inline-flex; gap: 4px; }
+    .fpill { padding: 3px 9px; border-radius: 4px; border: 1px solid var(--border); background: #fff; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .fpill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+    select, input[type="text"] { font-family: var(--font); font-size: 12px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; color: var(--text); background: #fff; }
+    input[type="range"] { accent-color: var(--navy); cursor: pointer; }
+    .chart-box { width: 100%; height: 210px; position: relative; }
+    canvas.chart { width: 100%; height: 100%; display: block; }
+    .note { background: #f8fafc; border-left: 3px solid var(--navy); padding: 9px 13px; font-size: 11.8px; color: #334155; border-radius: 0 5px 5px 0; margin-bottom: 12px; }
+    .note.warn { background: var(--amber-bg); border-left-color: var(--amber); color: #78350f; }
+    .log-list { max-height: 260px; overflow-y: auto; font-family: var(--mono); font-size: 11.2px; }
+    .log-row { display: grid; grid-template-columns: 66px 70px 80px 1fr; gap: 8px; padding: 5.5px 12px; border-bottom: 1px solid #edf2f7; }
+    .log-lvl { font-weight: 700; }
+    .log-lvl.INFO { color: var(--navy); } .log-lvl.POWER { color: var(--green); }
+    .log-lvl.SWITCH { color: var(--teal); } .log-lvl.SAFETY { color: var(--amber); } .log-lvl.FAULT { color: var(--red); }
+    .alert-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); }
+    .alert-item.acked { opacity: .55; }
+    .qa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qa-btn { justify-content: space-between; text-align: left; padding: 8px 10px; white-space: normal; gap: 10px; }
+    .qa-btn > span:last-child { flex-shrink: 0; white-space: nowrap; }
+    .qa-btn small { color: var(--muted); font-weight: 400; display: block; font-size: 10.2px; }
+
+    .roi-slider { margin-bottom: 12px; }
+    .roi-slider .row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 3px; }
+    .roi-slider input[type="range"] { width: 100%; }
+    .roi-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 11px; }
+    .roi-box { border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: var(--surface-alt); }
+    .roi-box .lbl { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+    .roi-box .val { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--navy); margin-top: 2px; }
+    .roi-box.hi .val { color: var(--green); }
+    .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .step-card { border: 1px solid var(--border); border-radius: 6px; padding: 12px; background: #fff; }
+    .step-tag { font-family: var(--mono); font-size: 10.2px; font-weight: 700; color: var(--green); text-transform: uppercase; }
+    .step-card h4 { font-size: 12.8px; color: var(--navy); margin: 4px 0 4px; }
+    .step-card p { font-size: 11.6px; color: var(--muted); }
+    .field { margin-bottom: 10px; } .field label { display: block; font-size: 11.8px; font-weight: 600; color: var(--navy); margin-bottom: 3px; }
+    .field small { display: block; color: var(--muted); font-size: 10.8px; margin-top: 2px; } .field input[type="text"] { width: 100%; }
+
+    @media (max-width: 1180px) {
+      .topbar-inner { flex-wrap: wrap; padding: 8px 16px; gap: 8px; }
+      .nav-tabs { order: 3; width: 100%; overflow-x: auto; border-top: 1px solid rgba(255,255,255,.12); }
+      .nav-btn { padding: 10px 12px; font-size: 12px; }
+      .hero { grid-template-columns: 1fr; padding: 26px; }
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .grid-4, .roadmap { grid-template-columns: repeat(2, 1fr); }
+      .grid-asymm { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3, .kpi-grid, .grid-4, .roadmap, .qa-grid { grid-template-columns: 1fr; }
+      .viewport-wrap { height: 420px; } .sb-cell { width: 32px; font-size: 7.2px; }
+    }
+    @media print { .topbar, .btn, .no-print { display: none !important; } body { background: #fff; } .view-panel { display: none !important; } #view-reports { display: block !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchView('overview')">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3.4" fill="#15803d" stroke="#86efac"/>
+            <path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6M5.2 5.2l4.2 4.2M14.6 14.6l4.2 4.2M18.8 5.2l-4.2 4.2M9.4 14.6l-4.2 4.2"/>
+          </svg>
+        </div>
+        <div><div class="brand-title">OCTOPUS</div><div class="brand-sub">3-Track Railway Power Network</div></div>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <button class="nav-btn active" data-view="overview" onclick="switchView('overview')">Overview</button>
+        <button class="nav-btn" data-view="sim3d" onclick="switchView('sim3d')">3D Night Prototype</button>
+        <button class="nav-btn" data-view="business" onclick="switchView('business')">Business &amp; ROI</button>
+        <button class="nav-btn" data-view="ops" onclick="switchView('ops')">Operations &amp; AI <span class="nav-badge" id="alertBadge">0</span></button>
+        <button class="nav-btn" data-view="safety" onclick="switchView('safety')">Safety &amp; Compliance</button>
+        <button class="nav-btn" data-view="reports" onclick="switchView('reports')">Reports &amp; Hardware</button>
+      </nav>
+      <div class="status-pill" id="sysStatusPill"><span class="dot"></span><span id="sysStatusText">BLOCK AUTO (1-BY-1)</span></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="banner fault" id="faultBanner">
+      <span>SENSOR / COMMS FAULT ACTIVE — Fail-Safe engaged: ALL unlocked sections held ON (PTW worker-locked sections stay OFF).</span>
+      <button class="btn btn-sm" onclick="toggleSensorFault()">Clear Fault</button>
+    </div>
+    <div class="banner estop" id="estopBanner">
+      <span>EMERGENCY STOP ENGAGED — Main traction supply cut to 0 V on all 3 tracks &amp; both interlinks. Trains halted.</span>
+      <button class="btn btn-sm" onclick="toggleEStop()">Reset E-Stop</button>
+    </div>
+
+    <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+    <section class="view-panel active" id="view-overview">
+      <div class="hero">
+        <div>
+          <div class="hero-eyebrow">Smart Railway Infrastructure  |  3 Parallel Tracks + 2 Flat Interlinks + 4 Trains</div>
+          <h1>OCTOPUS</h1>
+          <h2>Smarter Power. Safer Railways. Less Energy.</h2>
+          <p>
+            <strong>OCTOPUS</strong> manages electricity across <strong>3 parallel classic tracks (`T1`, `T2`, `T3`)</strong> connected by <strong>2 flat interlinks (`LINK-A`: T1↔T2, `LINK-B`: T2↔T3)</strong> with <strong>3–4 active trains</strong> — turning overhead power <strong>ON</strong> ahead, switching dynamically across interchanges, and shutting empty tracks <strong>OFF</strong> behind.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-green" style="padding:10px 18px;font-size:13px" onclick="switchView('sim3d')">Launch 3D Night Prototype</button>
+            <button class="btn" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.32);padding:10px 18px;font-size:13px" onclick="switchView('business')">Explore Business &amp; ROI</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hstat-lbl">Corridor Scope</div><div class="hstat-val">3T + 2 Links</div><div class="hstat-sub">23 independent power zones</div></div>
+          <div><div class="hstat-lbl">Active Fleet</div><div class="hstat-val">3–4 Trains</div><div class="hstat-sub">Parked T3 + live interchanges</div></div>
+          <div><div class="hstat-lbl">IR Electrified BG</div><div class="hstat-val">99%+</div><div class="hstat-sub">₹32,378 Cr spend (FY25)*</div></div>
+          <div><div class="hstat-lbl">12 V Demo BOM</div><div class="hstat-val">~₹5,460</div><div class="hstat-sub">ESP32 + INA219 + Gates</div></div>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:14px">
+        <div class="pillar green"><h3>3 Parallel Tracks (23 Zones)</h3><p>Wide-spaced <strong>T1</strong>, <strong>T2</strong>, and <strong>T3</strong> (`Z1–Z7` each) with classic flat rails, concrete sleepers &amp; open sightlines.</p></div>
+        <div class="pillar teal"><h3>2 Real Interlinks (A &amp; B)</h3><p><strong>LINK-A</strong> (`T1↔T2`) &amp; <strong>LINK-B</strong> (`T2↔T3`) let trains cross 1 track or cascade across <strong>all 3 tracks (`T1→T2→T3`)</strong>!</p></div>
+        <div class="pillar blue"><h3>Sequential Railway Dispatch</h3><p>Follows real railway block signalling — <strong>one train per block</strong>, clearing completely before the next route enters (never road-style crowding).</p></div>
+        <div class="pillar amber"><h3>Live Signals + Safety Tests</h3><p><strong>7 × 3-aspect signals (R/Y/G)</strong>, Fault Isolation, PTW Worker Lock, Sensor Fail-Safe ON, &amp; Cinematic Tour Camera.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-title">Live Snapshot (23 Zones Across 3 Tracks + 2 Interlinks)</span><button class="btn btn-sm btn-primary" onclick="switchView('sim3d')">Open 3D View</button></div>
+        <div class="card-bd"><table><tbody>
+          <tr><td>Active Sections (ON / Total)</td><td class="mono" style="font-weight:700" id="ovZones">0 / 23</td></tr>
+          <tr><td>Interlinks (`LINK-A` · `LINK-B`)</td><td class="mono" id="ovLinks">A: OFF · B: OFF</td></tr>
+          <tr><td>Live Power Draw / Active Trains</td><td class="mono" id="ovLiveP">0.00 W · 0 trains</td></tr>
+          <tr><td>Energy Saved vs Always-ON</td><td class="mono" style="color:var(--green);font-weight:700" id="ovSaved">0.0%</td></tr>
+        </tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 3D NIGHT PROTOTYPE ==================== -->
+    <section class="view-panel" id="view-sim3d">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">Zones Powered ON</div><div class="kpi-val" id="kpiActiveZones">0 / 23</div><div class="kpi-sub" id="kpiZonesSub">0 next · 23 off</div></div>
+        <div class="kpi"><div class="kpi-lbl">Live Power Draw</div><div class="kpi-val" id="kpiLivePower">0.00 W</div><div class="kpi-sub" id="kpiLiveSub">0 mA @ 0.0 V</div></div>
+        <div class="kpi"><div class="kpi-lbl">Always-ON Baseline</div><div class="kpi-val" id="kpiBasePower">0.00 W</div><div class="kpi-sub">All 23 wires kept live</div></div>
+        <div class="kpi"><div class="kpi-lbl">Energy Saved</div><div class="kpi-val green" id="kpiSavedPct">0.0%</div><div class="kpi-sub" id="kpiSavedAbs">0.000 Wh saved</div></div>
+        <div class="kpi"><div class="kpi-lbl">Signal Block Step</div><div class="kpi-val" id="kpiMode" style="font-size:15px;color:var(--teal)">1/5 T1 Main</div><div class="kpi-sub" id="kpiLinkStatus">A: OFF · B: OFF</div></div>
+      </div>
+
+      <div class="card dark-shell">
+        <div class="dark-bar">
+          <div class="ctrl-grp">
+            <button class="btn btn-sm btn-toggle on" id="btnSeqMode" onclick="toggleSequentialMode()">Auto Block Cycle: ON</button>
+            <button class="btn btn-sm" id="btnPlayPause" onclick="togglePlay()">Pause</button>
+            <button class="btn btn-sm btn-green" onclick="playStep(0)">1: T1 Main</button>
+            <button class="btn btn-sm btn-teal" onclick="playStep(1)">2: Link A (T1→T2)</button>
+            <button class="btn btn-sm btn-green" onclick="playStep(2)">3: T2 Main</button>
+            <button class="btn btn-sm btn-teal" onclick="playStep(3)">4: Link B (T2→T3)</button>
+            <button class="btn btn-sm btn-teal" onclick="playStep(4)">5: Cascade (T1→T2→T3)</button>
+            <button class="btn btn-sm" onclick="scenarioAllIdle()">All OFF</button>
+          </div>
+          <div class="ctrl-grp">
+            <button class="btn btn-sm" id="scaleToggleBtn" onclick="toggleScaleMode()">12 V DC</button>
+            <button class="btn btn-sm" id="lightToggleBtn" onclick="toggleLighting()">Night Mode</button>
+            <button class="btn btn-sm btn-red-outline" id="btnZoneFault" onclick="toggleZoneFault()">Fault T1-Z4</button>
+            <button class="btn btn-sm btn-red-outline" id="btnPtw" onclick="togglePtwT3()">PTW T3 Lock</button>
+            <button class="btn btn-sm btn-amber" id="btnFault" onclick="toggleSensorFault()">Sensor Fault</button>
+            <button class="btn btn-sm btn-estop" id="btnEStop" onclick="toggleEStop()">E-STOP</button>
+          </div>
+        </div>
+
+        <div class="viewport-wrap" id="viewportWrap">
+          <canvas id="threeCanvas"></canvas>
+
+          <div class="vp-top">
+            <div class="vp-badge">
+              <strong id="vpStepTitle">STEP 1/5 — T1 MAIN STRAIGHT (SIGNAL-CONTROLLED BLOCK)</strong>
+              <span>One moving train per block · Parked T3 hold · Classic flat rails &amp; R/Y/G signals</span>
+            </div>
+            <div class="vp-cams" role="group" aria-label="Camera Presets">
+              <button class="btn btn-sm btn-cam active" data-cam="overview" onclick="setCameraPreset('overview', this)">Overview</button>
+              <button class="btn btn-sm btn-cam" data-cam="tour" onclick="setCameraPreset('tour', this)">Cinematic Tour</button>
+              <button class="btn btn-sm btn-cam" data-cam="links" onclick="setCameraPreset('links', this)">Interlinks</button>
+              <button class="btn btn-sm btn-cam" data-cam="hero" onclick="setCameraPreset('hero', this)">Trackside Hero</button>
+              <button class="btn btn-sm btn-cam" data-cam="follow" onclick="setCameraPreset('follow', this)">Follow Train</button>
+              <button class="btn btn-sm btn-cam" data-cam="top" onclick="setCameraPreset('top', this)">Top Plan</button>
+            </div>
+          </div>
+
+          <div class="vp-bottom">
+            <div class="scoreboard" id="liveScoreboard"></div>
+            <div class="vp-legend">
+              <span class="lg-dot"><span class="lg-sw" style="background:#22c55e;box-shadow:0 0 7px #22c55e"></span>ON</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#3b82f6;box-shadow:0 0 7px #3b82f6"></span>NEXT</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#14b8a6;box-shadow:0 0 7px #14b8a6"></span>LINK A/B</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#f59e0b"></span>HOLD/SAFE</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#a855f7"></span>PTW</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#ef4444"></span>FAULT/0V</span>
+              <span class="lg-dot"><span class="lg-sw" style="background:#334155"></span>OFF</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Judge Scenarios + Chart -->
+      <div class="grid-asymm">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Judge "What-If?" Demonstrations</span><span style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="simClock">T+ 00:00</span></div>
+          <div class="card-bd">
+            <div class="qa-grid">
+              <button class="btn qa-btn" onclick="playStep(4)">
+                <span><strong>1. Full 3-Track Cascade (T1→T2→T3)</strong><small>Single train crosses BOTH Interlink A and Interlink B cleanly</small></span>
+                <span style="color:var(--teal);font-weight:700">Run →</span>
+              </button>
+              <button class="btn qa-btn" onclick="demoOvertake()">
+                <span><strong>2. Independent T1 &amp; T3 Hold</strong><small>T3 stabled steady ON while Express clears T1 on green aspect</small></span>
+                <span style="color:var(--green);font-weight:700">Run →</span>
+              </button>
+              <button class="btn qa-btn" onclick="scenarioFaultIsolation()">
+                <span><strong>3. Single-Zone Fault Isolation</strong><small>Trips ONLY T1-Z4 crimson; T2 &amp; T3 continue safely</small></span>
+                <span style="color:var(--red);font-weight:700">Test →</span>
+              </button>
+              <button class="btn qa-btn" onclick="scenarioPtwSafety()">
+                <span><strong>4. PTW Worker Lock + Sensor Fault</strong><small>T3 stays purple PTW-OFF even during Fail-Safe ON</small></span>
+                <span style="color:#6d28d9;font-weight:700">Test →</span>
+              </button>
+            </div>
+            <div class="grid-2" style="gap:10px;margin-top:11px">
+              <div class="field" style="margin:0"><label>Power Policy</label>
+                <select id="ctrlPolicy" style="width:100%" onchange="updatePolicy()">
+                  <option value="auto">OCTOPUS Auto (ON Ahead / OFF Empty)</option>
+                  <option value="always_on">Always-ON Baseline (All 23 Live)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0"><label>Hold: <span id="holdVal" style="font-family:var(--mono)">1.4s</span> · Speed: <span id="spdVal" style="font-family:var(--mono)">1.0×</span></label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input type="range" id="ctrlHold" min="0" max="4" step="0.2" value="1.4" style="flex:1" oninput="updateConfig()" />
+                  <select id="ctrlSpeed" onchange="updateConfig()"><option value="0.5">0.5× Slow</option><option value="1" selected>1.0× Normal</option><option value="1.6">1.6× Fast</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Live Power: OCTOPUS vs Always-ON</span><span style="font-size:11px;color:var(--muted)" id="chartUnitLabel">Watts (W)</span></div>
+          <div class="card-bd"><div class="chart-box"><canvas class="chart" id="powerChart"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- Filterable 23-Zone Table -->
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">23 Electrical Sections (T1 · T2 · T3 · LINK-A · LINK-B)</span>
+          <div class="filter-pills">
+            <button class="fpill active" onclick="setTrackFilter('ALL', this)">All (23)</button>
+            <button class="fpill" onclick="setTrackFilter('T1', this)">T1</button>
+            <button class="fpill" onclick="setTrackFilter('T2', this)">T2</button>
+            <button class="fpill" onclick="setTrackFilter('T3', this)">T3</button>
+            <button class="fpill" onclick="setTrackFilter('LINK', this)">Links</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Section</th><th>Status</th><th>Axles</th><th>Voltage</th><th>Current</th><th>Power</th><th>Ops</th><th>Override</th></tr></thead>
+          <tbody id="zoneTableBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: BUSINESS & ROI ==================== -->
+    <section class="view-panel" id="view-business">
+      <div class="note warn"><strong>Transparency Notice:</strong> ROI figures below are <strong>hypothetical engineering estimates</strong> pending a 6-month Shadow-Mode audit normalized per GTKM.</div>
+      <div class="grid-asymm">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Interactive Corridor ROI Calculator</span><div class="ctrl-grp"><button class="btn btn-sm" onclick="setRoiPreset(0.5, 1.2, 18)">Conservative</button><button class="btn btn-sm btn-primary" onclick="setRoiPreset(1.8, 1.8, 22)">Moderate</button><button class="btn btn-sm" onclick="setRoiPreset(3.5, 2.6, 28)">Best-Case</button></div></div>
+          <div class="card-bd"><div class="grid-2" style="gap:20px">
+            <div>
+              <div class="roi-slider"><div class="row"><span>Corridor Length</span><span class="mono" id="roiLenLbl">100 RKM</span></div><input type="range" id="roiLen" min="50" max="500" step="25" value="100" oninput="calcROI()" /></div>
+              <div class="roi-slider"><div class="row"><span>Blended Tariff</span><span class="mono" id="roiTariffLbl">₹6.50 / kWh</span></div><input type="range" id="roiTariff" min="4.0" max="9.0" step="0.25" value="6.5" oninput="calcROI()" /></div>
+              <div class="roi-slider"><div class="row"><span>Net Saving %</span><span class="mono" id="roiPctLbl">1.8%</span></div><input type="range" id="roiPct" min="0.3" max="4.5" step="0.1" value="1.8" oninput="calcROI()" /></div>
+              <div class="roi-slider"><div class="row"><span>CapEx / 100 RKM</span><span class="mono" id="roiCapexLbl">₹1.80 Cr</span></div><input type="range" id="roiCapex" min="0.8" max="3.5" step="0.1" value="1.8" oninput="calcROI()" /></div>
+              <div class="roi-slider" style="margin:0"><div class="row"><span>OpEx / 100 RKM</span><span class="mono" id="roiOpexLbl">₹22 L</span></div><input type="range" id="roiOpex" min="10" max="45" step="2" value="22" oninput="calcROI()" /></div>
+            </div>
+            <div>
+              <div class="roi-kpis">
+                <div class="roi-box"><div class="lbl">Energy Saved / yr</div><div class="val" id="roiKwh">0.90 M kWh</div></div>
+                <div class="roi-box hi"><div class="lbl">Net Benefit / yr</div><div class="val" id="roiNet">₹48.5 L</div></div>
+                <div class="roi-box"><div class="lbl">Simple Payback</div><div class="val" id="roiPayback">3.7 yrs</div></div>
+                <div class="roi-box hi"><div class="lbl">5-Year ROI</div><div class="val" id="roi5yr">+34.7%</div></div>
+              </div>
+              <div class="chart-box" style="height:175px"><canvas class="chart" id="roiChart"></canvas></div>
+              <p style="font-size:10.6px;color:var(--muted);margin-top:5px" id="roiFootnote"></p>
+            </div>
+          </div></div>
+        </div>
+        <div class="card"><div class="card-hd"><span class="card-title">Commercial Model &amp; Buyers</span></div><div class="card-bd">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px"><strong style="color:var(--text)">1. Captive Sidings &amp; Ports</strong> · <strong style="color:var(--text)">2. Urban Metros</strong> · <strong style="color:var(--text)">3. REMCL / Zonal Railways / DFCCIL</strong> · <strong style="color:var(--text)">4. Traction EPC / OEMs</strong></p>
+          <table><tbody>
+            <tr><td><strong>SaaS Analytics License</strong></td><td class="mono">Per-TSS / 100 RKM / yr</td></tr>
+            <tr><td><strong>Paid Shadow-Mode Audit</strong></td><td class="mono">Fixed 6-mo study</td></tr>
+            <tr><td><strong>OEM SCADA Bundling</strong></td><td class="mono">Embedded license</td></tr>
+            <tr><td><strong>ESCO Shared Savings</strong></td><td class="mono">15–30% verified share</td></tr>
+            <tr><td><strong>AMC &amp; Calibration</strong></td><td class="mono">Annual SLA</td></tr>
+          </tbody></table>
+        </div></div>
+      </div>
+      <div class="card"><div class="card-hd"><span class="card-title">Deployment Roadmap</span></div><div class="card-bd"><div class="roadmap">
+        <div class="step-card"><div class="step-tag">Phase 0 · Now</div><h4>12 V Demo &amp; 3D Twin</h4><p>3-track, 4-train, 2-interlink classic prototype &amp; ESP32 firmware.</p></div>
+        <div class="step-card"><div class="step-tag">Phase 1 · 6–12 mo</div><h4>Read-Only Shadow Mode</h4><p>Data diode on live SCADA. Zero train risk; audited baseline.</p></div>
+        <div class="step-card"><div class="step-tag">Phase 2 · 12–24 mo</div><h4>Yard / Siding Pilot</h4><p>Idle-track &amp; turnout power control with operator approval.</p></div>
+        <div class="step-card"><div class="step-tag">Phase 3 · 24–48 mo</div><h4>RDSO &amp; Scale-Out</h4><p>EN 50126/128/129 certification &amp; regen storage integration.</p></div>
+      </div></div></div>
+    </section>
+
+    <!-- ==================== VIEW 4: OPERATIONS & AI ==================== -->
+    <section class="view-panel" id="view-ops">
+      <div class="grid-asymm">
+        <div class="card"><div class="card-hd"><span class="card-title">Active Fleet (3–4 Trains)</span><span style="font-size:11px;color:var(--muted)" id="aiNextDispatch">—</span></div><div class="table-wrap"><table><thead><tr><th>Train</th><th>Assigned Route</th><th>State</th><th>Head (m)</th></tr></thead><tbody id="aiTrainTable"></tbody></table></div></div>
+        <div class="card"><div class="card-hd"><span class="card-title">Rules vs Machine Learning</span></div><div class="table-wrap"><table><thead><tr><th>Function</th><th>Method</th><th>Why</th></tr></thead><tbody>
+          <tr><td><strong>Signals &amp; Turnouts</strong></td><td><span class="badge ON">Rule / HW</span></td><td>Zero misroute tolerance</td></tr>
+          <tr><td><strong>Fault Isolation</strong></td><td><span class="badge FAULT">Relay</span></td><td>Trips bad zone in ms</td></tr>
+          <tr><td><strong>PTW Worker Lock</strong></td><td><span class="badge PTW-OFF">Padlock</span></td><td>Beats even Fail-Safe</td></tr>
+          <tr><td><strong>ETA &amp; Leakage</strong></td><td><span class="badge PRE-ON">ML Model</span></td><td>Delays &amp; dirty insulators</td></tr>
+        </tbody></table></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-hd"><span class="card-title">Active Alerts</span><button class="btn btn-sm" onclick="ackAllAlerts()">Ack All</button></div><div id="alertsList" style="max-height:220px;overflow-y:auto"></div></div>
+        <div class="card"><div class="card-hd"><span class="card-title">Completed Runs</span></div><div class="table-wrap" style="max-height:220px;overflow-y:auto"><table><thead><tr><th>Train</th><th>Route</th><th>Window</th><th>Duration</th></tr></thead><tbody id="historyTableBody"></tbody></table></div></div>
+      </div>
+      <div class="card"><div class="card-hd"><span class="card-title">Switching &amp; Signal Log</span><select id="logFilter" onchange="renderLogs()"><option value="ALL">All</option><option value="POWER">Power</option><option value="SWITCH">Link</option><option value="SAFETY">Safety</option><option value="FAULT">Fault</option><option value="INFO">Info</option></select></div><div class="log-list" id="logList"></div></div>
+    </section>
+
+    <!-- ==================== VIEW 5: SAFETY & COMPLIANCE ==================== -->
+    <section class="view-panel" id="view-safety">
+      <div class="card"><div class="card-hd"><span class="card-title">OCTOPUS Read-Only SCADA Overlay Architecture</span><span class="badge ON">SIL 4 Signalling Unmodified</span></div><div class="card-bd">
+        <svg viewBox="0 0 1060 205" width="100%" style="display:block;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
+          <rect x="24" y="28" width="210" height="148" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+          <text x="129" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">VITAL LAYER (SIL 4)</text>
+          <text x="129" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">Signals &amp; Point Machines</text>
+          <text x="129" y="108" text-anchor="middle" font-size="11" fill="#475569">MSDAC Axle Counters</text>
+          <text x="129" y="128" text-anchor="middle" font-size="11" fill="#475569">Kavach ATP / Balises</text>
+          <text x="129" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="#7f1d1d">Zero Write Access</text>
+          <rect x="284" y="48" width="150" height="108" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+          <text x="359" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">DATA DIODE</text>
+          <text x="359" y="106" text-anchor="middle" font-size="11" fill="#1e293b">One-Way Read-Only</text>
+          <text x="359" y="126" text-anchor="middle" font-size="11" fill="#1e293b">Hardware Firewall</text>
+          <rect x="484" y="28" width="240" height="148" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="604" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">OCTOPUS ENGINE (SIL 0–2)</text>
+          <text x="604" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">Multi-Track Power Brain</text>
+          <text x="604" y="108" text-anchor="middle" font-size="11" fill="#475569">Cascaded Interlink Routing</text>
+          <text x="604" y="128" text-anchor="middle" font-size="11" fill="#475569">VCB Budget &amp; Regen Sync</text>
+          <text x="604" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">Advisories Only</text>
+          <rect x="774" y="28" width="260" height="148" rx="6" fill="#eefaf2" stroke="#15803d" stroke-width="1.5"/>
+          <text x="904" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">TRACTION SCADA &amp; TPC</text>
+          <text x="904" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">Human-in-the-Loop Control</text>
+          <text x="904" y="108" text-anchor="middle" font-size="11" fill="#475569">TSS / SSP / SP IEC 61850 RTU</text>
+          <text x="904" y="128" text-anchor="middle" font-size="11" fill="#475569">RDSO 25 kV VCBs &amp; Isolators</text>
+          <text x="904" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="#14532d">Hardwired Phase &amp; PTW Locks</text>
+          <line x1="234" y1="102" x2="282" y2="102" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="434" y1="102" x2="482" y2="102" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="724" y1="102" x2="772" y2="102" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+        </svg>
+      </div></div>
+      <div class="grid-3">
+        <div class="pillar"><h3>EN 50126 / IEC 62278</h3><p>RAMS lifecycle covering Reliability, Availability, Maintainability &amp; Safety.</p></div>
+        <div class="pillar blue"><h3>EN 50128 / IEC 62279</h3><p>Deterministic interlocks verify signals &amp; points before energization.</p></div>
+        <div class="pillar green"><h3>EN 50129 &amp; RDSO</h3><p>Electronic hardware safety &amp; RDSO traction specifications.</p></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: REPORTS & HARDWARE ==================== -->
+    <section class="view-panel" id="view-reports">
+      <div class="card"><div class="card-hd"><span class="card-title">OCTOPUS Executive Shift Report</span><div class="ctrl-grp no-print"><button class="btn btn-sm btn-primary" onclick="exportCSV()">Download CSV</button><button class="btn btn-sm" onclick="window.print()">Print / PDF</button><button class="btn btn-sm" onclick="resetSimulation()">Reset</button></div></div><div class="card-bd">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Scale: <strong id="repMode">12 V DC</strong> · Elapsed: <strong id="repTime">00:00</strong> · <strong>Simulated Demo</strong></p>
+        <div class="grid-4">
+          <div class="roi-box"><div class="lbl">Baseline Energy</div><div class="val" id="repBase">0.000 Wh</div></div>
+          <div class="roi-box"><div class="lbl">Actual Energy</div><div class="val" id="repActual">0.000 Wh</div></div>
+          <div class="roi-box hi"><div class="lbl">Saved Energy</div><div class="val" id="repSaved">0.000 Wh</div></div>
+          <div class="roi-box hi"><div class="lbl">Net Savings %</div><div class="val" id="repPct">0.0%</div></div>
+        </div>
+      </div></div>
+      <div class="grid-2 no-print">
+        <div class="card"><div class="card-hd"><span class="card-title">ESP32 Hardware WebSocket Link</span></div><div class="card-bd">
+          <div class="field"><label>WebSocket Endpoint</label><input type="text" id="espUrl" value="ws://192.168.4.1:81" /><small>Safe 12 V DC prototype using <code>esp32_firmware/rail_save_ai.ino</code>.</small></div>
+          <div class="ctrl-grp"><button class="btn btn-sm btn-primary" id="btnWsConnect" onclick="toggleEspWebSocket()">Connect ESP32</button><span id="espStatus" style="font-size:12px;color:var(--muted)">Simulator Active</span></div>
+        </div></div>
+        <div class="card"><div class="card-hd"><span class="card-title">Prototype BOM (~₹5,460 INR)</span></div><div class="table-wrap"><table>
+          <thead><tr><th>Item</th><th>Qty</th><th>Cost</th></tr></thead><tbody>
+            <tr><td>ESP32 DevKit V1 + 4× INA219</td><td class="mono">1 + 4</td><td class="mono">₹790</td></tr>
+            <tr><td>5× Hall/IR Gates + RC522 RFID</td><td class="mono">5 + 1</td><td class="mono">₹250</td></tr>
+            <tr><td>4-Ch Relay + E-Stop + Fuse + Buck</td><td class="mono">1 set</td><td class="mono">₹490</td></tr>
+            <tr><td>12 V Supply + OLED + LEDs + Base</td><td class="mono">1 set</td><td class="mono">₹1,230</td></tr>
+            <tr><td>DC Train Set + Extra Loco</td><td class="mono">1 + 1</td><td class="mono">₹2,500–2,700</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // SINGLE-SOURCE-OF-TRUTH 3-TRACK + 2-INTERLINK GEOMETRY
+    //  T1 (North): z = -5.6, x = -42..+42 (Z1..Z7)
+    //  T2 (Mid):   z =  0.0, x = -42..+42 (Z1..Z7)
+    //  T3 (South): z = +5.6, x = -42..+42 (Z1..Z7)
+    //  LINK-A: connects T1 (x=-22) <-> T2 (x=-6)
+    //  LINK-B: connects T2 (x=+6)  <-> T3 (x=+22)
+    //  Routes: t1_straight, t2_straight, t3_straight, t1_to_t2, t2_to_t3, cascade_123 (T1->T2->T3!)
+    // =========================================================================
+    const ZONE_LEN = 12.0, ZONES_PER_MAIN = 7, CORRIDOR_LEN = ZONES_PER_MAIN * ZONE_LEN; // 84m
+    const X_MIN = -CORRIDOR_LEN / 2, X_MAX = CORRIDOR_LEN / 2;
+    const Z_T1 = -5.6, Z_T2 = 0.0, Z_T3 = 5.6;
+    const WIRE_Y = 4.05, RAIL_Y = 0.28;
+
+    const LA_X0 = -22.0, LA_X1 = -6.0;   // LINK-A: T1 <-> T2
+    const LB_X0 =   6.0, LB_X1 = 22.0;   // LINK-B: T2 <-> T3
+
+    const ss = u => { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c); };
+    function zIdx(x) { return Math.min(ZONES_PER_MAIN - 1, Math.max(0, Math.floor((x - X_MIN) / ZONE_LEN))); }
+
+    function evalRoutePoint(routeKey, x) {
+      if (routeKey === "t1_straight") return { x, z: Z_T1, zoneId: `T1-Z${zIdx(x) + 1}` };
+      if (routeKey === "t2_straight") return { x, z: Z_T2, zoneId: `T2-Z${zIdx(x) + 1}` };
+      if (routeKey === "t3_straight") return { x, z: Z_T3, zoneId: `T3-Z${zIdx(x) + 1}` };
+      if (routeKey === "t1_to_t2") {
+        if (x <= LA_X0) return { x, z: Z_T1, zoneId: `T1-Z${zIdx(x) + 1}` };
+        if (x >= LA_X1) return { x, z: Z_T2, zoneId: `T2-Z${zIdx(x) + 1}` };
+        return { x, z: Z_T1 + (Z_T2 - Z_T1) * ss((x - LA_X0) / (LA_X1 - LA_X0)), zoneId: "LINK-A" };
+      }
+      if (routeKey === "t2_to_t3") {
+        if (x <= LB_X0) return { x, z: Z_T2, zoneId: `T2-Z${zIdx(x) + 1}` };
+        if (x >= LB_X1) return { x, z: Z_T3, zoneId: `T3-Z${zIdx(x) + 1}` };
+        return { x, z: Z_T2 + (Z_T3 - Z_T2) * ss((x - LB_X0) / (LB_X1 - LB_X0)), zoneId: "LINK-B" };
+      }
+      if (routeKey === "cascade_123") {
+        if (x <= LA_X0) return { x, z: Z_T1, zoneId: `T1-Z${zIdx(x) + 1}` };
+        if (x <  LA_X1) return { x, z: Z_T1 + (Z_T2 - Z_T1) * ss((x - LA_X0) / (LA_X1 - LA_X0)), zoneId: "LINK-A" };
+        if (x <= LB_X0) return { x, z: Z_T2, zoneId: `T2-Z${zIdx(x) + 1}` };
+        if (x <  LB_X1) return { x, z: Z_T2 + (Z_T3 - Z_T2) * ss((x - LB_X0) / (LB_X1 - LB_X0)), zoneId: "LINK-B" };
+        return { x, z: Z_T3, zoneId: `T3-Z${zIdx(x) + 1}` };
+      }
+      return { x, z: Z_T1, zoneId: "T1-Z1" };
+    }
+
+    function sampleRoutePose(routeKey, x) {
+      const p = evalRoutePoint(routeKey, x), p2 = evalRoutePoint(routeKey, x + 0.45);
+      return { x: p.x, z: p.z, yaw: Math.atan2(-(p2.z - p.z), p2.x - p.x), zoneId: p.zoneId };
+    }
+
+    const ROUTE_META = {
+      t1_straight: { label: "T1 Straight (L→R)", dir: 1,  color: 0x0f2d4a, stripe: 0x4ade80 },
+      t2_straight: { label: "T2 Straight (R→L)", dir: -1, color: 0x1e3a8a, stripe: 0x60a5fa },
+      t3_straight: { label: "T3 Track",          dir: 1,  color: 0x334155, stripe: 0x4ade80 },
+      t1_to_t2:    { label: "Interlink A (T1→T2)", dir: 1, color: 0x0f766e, stripe: 0x2dd4bf },
+      t2_to_t3:    { label: "Interlink B (T2→T3)", dir: 1, color: 0x0f766e, stripe: 0x2dd4bf },
+      cascade_123: { label: "Cascade (T1→T2→T3)",  dir: 1, color: 0x0f766e, stripe: 0x2dd4bf }
+    };
+
+    // 23 Independent Power Zones: T1-Z1..7, T2-Z1..7, T3-Z1..7, LINK-A, LINK-B
+    const zones = [];
+    ["T1", "T2", "T3"].forEach(grp => {
+      for (let i = 0; i < ZONES_PER_MAIN; i++) zones.push({ id: `${grp}-Z${i + 1}`, group: grp, state: "OFF", prev: "OFF", energized: false, axles: 0, occ: 0, hold: 0, override: "AUTO", v: 0, a: 0, p: 0, ops: 0 });
+    });
+    zones.push({ id: "LINK-A", group: "LINK", state: "OFF", prev: "OFF", energized: false, axles: 0, occ: 0, hold: 0, override: "AUTO", v: 0, a: 0, p: 0, ops: 0 });
+    zones.push({ id: "LINK-B", group: "LINK", state: "OFF", prev: "OFF", energized: false, axles: 0, occ: 0, hold: 0, override: "AUTO", v: 0, a: 0, p: 0, ops: 0 });
+    const zMap = Object.fromEntries(zones.map(z => [z.id, z]));
+
+    // =========================================================================
+    // STATE & RAILWAY BLOCK-DISCIPLINED SEQUENTIAL FLEET
+    // One moving train enters on green/yellow signal, clears completely, then next!
+    // =========================================================================
+    const BLOCK_CYCLE = [
+      { route: "t1_straight", short: "1/5 T1 Main",   banner: "STEP 1/5 — T1 MAIN STRAIGHT (L → R)" },
+      { route: "t1_to_t2",    short: "2/5 Link A",    banner: "STEP 2/5 — INTERLINK A SWITCH (T1 → T2)" },
+      { route: "t2_straight", short: "3/5 T2 Main",   banner: "STEP 3/5 — T2 MAIN STRAIGHT (R → L)" },
+      { route: "t2_to_t3",    short: "4/5 Link B",    banner: "STEP 4/5 — INTERLINK B SWITCH (T2 → T3)" },
+      { route: "cascade_123", short: "5/5 Cascade",   banner: "STEP 5/5 — FULL 3-TRACK CASCADE (T1 → T2 → T3)" }
+    ];
+
+    let currentView = "overview", scaleMode = "proto", policy = "auto";
+    let seqMode = true, seqIdx = 0, seqWait = 0, playing = true, nightMode = true;
+    let trackFilter = "ALL", holdTimerSec = 1.4, speedMult = 1.0;
+    let sensorFault = false, zoneFaultT1Z4 = false, ptwT3Lock = false, eStop = false;
+    let simTime = 0, switchOps = 0, totalActualEnergy = 0, totalBaseEnergy = 0;
+    let chartAccum = 0, nextUid = 1;
+    let ws = null, wsConnected = false;
+
+    const params = { protoV: 12.0, protoIdleW: 1.8, protoTrainW: 6.5, realV: 25000, realIdleKW: 9.0, realTrainKW: 3200 };
+    let trains = [], moveHistory = [], alerts = [], logs = [];
+    const historyLen = 85, powerHistory = [];
+
+    function energyUnit() { return scaleMode === "proto" ? "Wh" : "kWh"; }
+    function unitLabel() { return scaleMode === "proto" ? "W" : "kW"; }
+    function voltFmt(v) { return scaleMode === "proto" ? `${v.toFixed(1)} V` : `${(v / 1000).toFixed(2)} kV`; }
+    function currFmt(a) { return scaleMode === "proto" ? `${(a * 1000).toFixed(0)} mA` : `${a.toFixed(1)} A`; }
+    function pwrFmt(p) { return scaleMode === "proto" ? `${p.toFixed(2)} W` : (p >= 1000 ? `${(p / 1000).toFixed(2)} MW` : `${p.toFixed(1)} kW`); }
+    function fmtTime(s) { return `${Math.floor(s / 60).toString().padStart(2, "0")}:${Math.floor(s % 60).toString().padStart(2, "0")}`; }
+    function addLog(lvl, src, msg) { logs.unshift({ time: fmtTime(simTime), level: lvl, source: src, msg }); if (logs.length > 220) logs.pop(); }
+    function raiseAlert(sev, src, msg) { if (!alerts.some(a => !a.acked && a.msg === msg)) { alerts.unshift({ id: Date.now() + Math.random(), time: fmtTime(simTime), severity: sev, source: src, msg, acked: false }); updateAlertBadge(); } }
+    function ackAlert(id) { const a = alerts.find(x => x.id === id); if (a) a.acked = true; updateAlertBadge(); renderAlerts(); }
+    function ackAllAlerts() { alerts.forEach(a => a.acked = true); updateAlertBadge(); renderAlerts(); }
+    function updateAlertBadge() { const n = alerts.filter(a => !a.acked).length; const e = document.getElementById("alertBadge"); e.textContent = n; e.classList.toggle("show", n > 0); }
+
+    function clearAllTrains() { if (scene) trains.forEach(t => { if (t.group) scene.remove(t.group); }); trains = []; }
+    function clearMovingTrains() {
+      trains = trains.filter(t => {
+        if (t.parked) return true;
+        if (t.group && scene) scene.remove(t.group);
+        return false;
+      });
+    }
+    function ensureStabledT3Train() {
+      if (trains.some(t => t.parked)) return;
+      spawnTrain("t3_straight", { name: "T3-HOLD", startX: -33.5, parked: true, speed: 0 });
+    }
+    function spawnTrain(routeKey, opts = {}) {
+      if (eStop) { raiseAlert("CRITICAL", "E-STOP", "Blocked dispatch during E-Stop."); return; }
+      const meta = ROUTE_META[routeKey];
+      const prefix = routeKey.includes("to") || routeKey === "cascade_123" ? "LNK" : routeKey.slice(0, 2).toUpperCase();
+      const id = opts.name || `${prefix}-${nextUid++}`;
+      const sx = opts.startX !== undefined ? opts.startX : (meta.dir > 0 ? X_MIN + 2 : X_MAX - 2);
+      trains.push({
+        uid: nextUid, name: id, routeKey, dir: opts.dir || meta.dir,
+        headX: sx, lengthM: 8.6, coaches: 3, speed: opts.speed !== undefined ? opts.speed : 5.4,
+        parked: !!opts.parked, entryTime: simTime, group: null, unitMeshes: null
+      });
+    }
+
+    function playStep(idx) {
+      if (eStop) toggleEStop(); if (sensorFault) toggleSensorFault();
+      seqIdx = idx % BLOCK_CYCLE.length; seqWait = 0;
+      const step = BLOCK_CYCLE[seqIdx];
+      // Respect PTW T3 lock if step uses T3
+      if (ptwT3Lock && (step.route === "t2_to_t3" || step.route === "cascade_123")) {
+        raiseAlert("WARN", "PTW-T3", "Route skipped — Track 3 locked by PTW worker padlock.");
+        return;
+      }
+      clearMovingTrains();
+      if (!ptwT3Lock) ensureStabledT3Train();
+      spawnTrain(step.route);
+      document.getElementById("vpStepTitle").textContent = step.banner;
+      document.getElementById("kpiMode").textContent = step.short;
+      addLog(step.route.includes("to") || step.route === "cascade_123" ? "SWITCH" : "INFO", "SIGNAL", `Clear aspect → ${step.short}`);
+      updateStatusPill();
+    }
+
+    function demoOvertake() { playStep(0); }
+
+    function toggleSequentialMode() {
+      seqMode = !seqMode; updateSeqBtn();
+      updateStatusPill();
+    }
+    function updateSeqBtn() {
+      const b = document.getElementById("btnSeqMode");
+      b.classList.toggle("on", seqMode);
+      b.textContent = seqMode ? "Auto Block Cycle: ON" : "Auto Block Cycle: OFF";
+    }
+
+    function scenarioAllIdle() {
+      if (eStop) toggleEStop(); if (sensorFault) toggleSensorFault();
+      seqMode = false; updateSeqBtn(); clearAllTrains();
+      zones.forEach(z => { z.override = "AUTO"; z.hold = 0; });
+      document.getElementById("vpStepTitle").textContent = "ALL TRAINS REMOVED — ALL 23 SECTIONS DARK (0 V)";
+      document.getElementById("kpiMode").textContent = "All OFF";
+      addLog("POWER", "DEMO", "All trains cleared — 23/23 zones OFF.");
+      updateStatusPill();
+    }
+    function scenarioFaultIsolation() {
+      if (eStop) toggleEStop();
+      zoneFaultT1Z4 = true; document.getElementById("btnZoneFault").classList.add("active");
+      raiseAlert("CRITICAL", "T1-Z4", "Short-circuit isolated ONLY on T1-Z4 — signals turn RED; T2 & T3 keep running.");
+      addLog("FAULT", "T1-Z4", "Fault isolated locally on T1-Z4.");
+      updateStatusPill();
+    }
+    function scenarioPtwSafety() {
+      if (eStop) toggleEStop();
+      if (zoneFaultT1Z4) toggleZoneFault();
+      if (!ptwT3Lock) togglePtwT3();
+      if (!sensorFault) toggleSensorFault();
+      addLog("SAFETY", "PTW", "PTW Worker Padlock keeps T3 OFF even during Sensor Fault Fail-Safe!");
+    }
+
+    // Standard Controls
+    function switchView(name) {
+      currentView = name;
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      document.getElementById("view-" + name).classList.add("active");
+      if (name === "sim3d") setTimeout(() => { resizeThree(); drawPowerChart(); }, 20);
+      if (name === "business") setTimeout(calcROI, 20);
+      renderUI();
+    }
+    function setTrackFilter(f, btn) { trackFilter = f; document.querySelectorAll(".fpill").forEach(p => p.classList.remove("active")); if (btn) btn.classList.add("active"); renderUI(); }
+    function toggleScaleMode() { scaleMode = scaleMode === "proto" ? "real" : "proto"; document.getElementById("scaleToggleBtn").textContent = scaleMode === "proto" ? "12 V DC" : "25 kV AC"; document.getElementById("chartUnitLabel").textContent = scaleMode === "proto" ? "Watts (W)" : "Kilowatts (kW)"; totalActualEnergy = 0; totalBaseEnergy = 0; powerHistory.length = 0; }
+    function togglePlay() { playing = !playing; document.getElementById("btnPlayPause").textContent = playing ? "Pause" : "Resume"; }
+    function updatePolicy() { policy = document.getElementById("ctrlPolicy").value; updateStatusPill(); }
+    function updateConfig() { holdTimerSec = +document.getElementById("ctrlHold").value; speedMult = +document.getElementById("ctrlSpeed").value; document.getElementById("holdVal").textContent = `${holdTimerSec.toFixed(1)}s`; document.getElementById("spdVal").textContent = `${speedMult.toFixed(1)}×`; }
+    function toggleZoneFault() { zoneFaultT1Z4 = !zoneFaultT1Z4; document.getElementById("btnZoneFault").classList.toggle("active", zoneFaultT1Z4); if (zoneFaultT1Z4) raiseAlert("CRITICAL", "T1-Z4", "Fault tripped T1-Z4."); updateStatusPill(); }
+    function togglePtwT3() { ptwT3Lock = !ptwT3Lock; document.getElementById("btnPtw").classList.toggle("active", ptwT3Lock); if (ptwT3Lock) raiseAlert("WARN", "PTW-T3", "Worker padlock engaged on Track 3 (Z1–Z7)."); updateStatusPill(); }
+    function toggleSensorFault() { sensorFault = !sensorFault; document.getElementById("btnFault").classList.toggle("active", sensorFault); document.getElementById("faultBanner").classList.toggle("show", sensorFault && !eStop); if (sensorFault) raiseAlert("CRITICAL", "WATCHDOG", "Sensor fault — unlocked zones forced ON."); updateStatusPill(); }
+    function toggleEStop() { eStop = !eStop; const b = document.getElementById("btnEStop"); b.classList.toggle("engaged", eStop); b.textContent = eStop ? "RESET E-STOP" : "E-STOP"; document.getElementById("estopBanner").classList.toggle("show", eStop); document.getElementById("faultBanner").classList.toggle("show", sensorFault && !eStop); updateStatusPill(); }
+    function setZoneOverride(id, mode) { zMap[id].override = mode; addLog("SAFETY", id, `Override → ${mode}`); }
+    function updateStatusPill() {
+      const p = document.getElementById("sysStatusPill"), t = document.getElementById("sysStatusText");
+      p.classList.remove("fault", "estop");
+      if (eStop) { p.classList.add("estop"); t.textContent = "E-STOP — 0 V"; }
+      else if (zoneFaultT1Z4) { p.classList.add("fault"); t.textContent = "FAULT ISOLATED"; }
+      else if (sensorFault) { p.classList.add("fault"); t.textContent = "FAIL-SAFE — ON"; }
+      else if (ptwT3Lock) { t.textContent = "PTW T3 LOCKED"; }
+      else { t.textContent = seqMode ? "BLOCK AUTO (1-BY-1)" : "MANUAL STEP"; }
+    }
+    function resetSimulation() {
+      eStop = false; sensorFault = false; zoneFaultT1Z4 = false; ptwT3Lock = false;
+      document.getElementById("btnEStop").classList.remove("engaged"); document.getElementById("btnEStop").textContent = "E-STOP";
+      ["btnFault", "btnZoneFault", "btnPtw"].forEach(id => document.getElementById(id).classList.remove("active"));
+      document.getElementById("faultBanner").classList.remove("show"); document.getElementById("estopBanner").classList.remove("show");
+      moveHistory = []; alerts = []; logs = []; simTime = 0; switchOps = 0; totalActualEnergy = 0; totalBaseEnergy = 0; powerHistory.length = 0;
+      seqMode = true; updateSeqBtn(); updateAlertBadge(); playStep(0);
+    }
+    function toggleEspWebSocket() {
+      const b = document.getElementById("btnWsConnect"), s = document.getElementById("espStatus");
+      if (wsConnected && ws) { ws.close(); return; }
+      try {
+        ws = new WebSocket(document.getElementById("espUrl").value.trim());
+        ws.onopen = () => { wsConnected = true; b.textContent = "Disconnect"; s.style.color = "var(--green)"; s.textContent = "Connected live"; };
+        ws.onerror = () => { s.style.color = "var(--amber)"; s.textContent = "ESP32 unreachable — Simulator active."; };
+        ws.onclose = () => { wsConnected = false; b.textContent = "Connect ESP32"; };
+      } catch (_) { s.textContent = "Invalid URL."; }
+    }
+
+    // =========================================================================
+    // SIMULATION STEP (3–4 Trains + Sequential Option + Collision Avoidance)
+    // =========================================================================
+    function stepSimulation(dt) {
+      if (wsConnected) return;
+      if (playing && !eStop) {
+        simTime += dt;
+        const moving = trains.filter(t => !t.parked);
+
+        // Strict railway block rule: wait until moving train clears completely before admitting next!
+        if (seqMode && moving.length === 0) {
+          seqWait += dt;
+          if (seqWait >= 1.6) {
+            seqWait = 0;
+            let next = (seqIdx + 1) % BLOCK_CYCLE.length;
+            if (ptwT3Lock && (BLOCK_CYCLE[next].route === "t2_to_t3" || BLOCK_CYCLE[next].route === "cascade_123")) {
+              next = 0;
+            }
+            playStep(next);
+          }
+        }
+
+        for (const tr of trains) {
+          if (tr.parked) continue;
+          tr.headX += tr.dir * tr.speed * speedMult * dt;
+        }
+        trains = trains.filter(tr => {
+          if (tr.parked) return true;
+          const tailX = tr.headX - tr.dir * tr.lengthM;
+          const out = (tr.dir > 0 && tailX > X_MAX + 2) || (tr.dir < 0 && tailX < X_MIN - 2);
+          if (out) {
+            if (tr.group && scene) scene.remove(tr.group);
+            moveHistory.unshift({ name: tr.name, route: ROUTE_META[tr.routeKey].label, span: `${fmtTime(tr.entryTime)} → ${fmtTime(simTime)}`, dur: `${(simTime - tr.entryTime).toFixed(1)}s` });
+            if (moveHistory.length > 35) moveHistory.pop();
+            return false;
+          }
+          return true;
+        });
+      }
+
+      const occ = Object.fromEntries(zones.map(z => [z.id, 0]));
+      const axl = Object.fromEntries(zones.map(z => [z.id, 0]));
+      const pre = Object.fromEntries(zones.map(z => [z.id, false]));
+
+      for (const tr of trains) {
+        for (let k = 0; k <= 5; k++) {
+          const sx = tr.headX - tr.dir * (tr.lengthM * (k / 5));
+          if (sx < X_MIN || sx > X_MAX) continue;
+          const p = evalRoutePoint(tr.routeKey, sx);
+          occ[p.zoneId]++; axl[p.zoneId] = Math.max(axl[p.zoneId], (tr.coaches + 1) * 2);
+        }
+        if (!tr.parked) {
+          for (const d of [6, 13]) {
+            const ax = tr.headX + tr.dir * d;
+            if (ax >= X_MIN && ax <= X_MAX) pre[evalRoutePoint(tr.routeKey, ax).zoneId] = true;
+          }
+        }
+      }
+
+      const vNom = scaleMode === "proto" ? params.protoV : params.realV;
+      const idleP = scaleMode === "proto" ? params.protoIdleW : params.realIdleKW;
+      const trP = scaleMode === "proto" ? params.protoTrainW : params.realTrainKW;
+      let liveP = 0, baseP = 0;
+
+      for (const z of zones) {
+        z.prev = z.state; z.occ = occ[z.id]; z.axles = axl[z.id];
+        if (!eStop) baseP += idleP + (z.occ > 0 ? trP : 0);
+        const isLink = z.group === "LINK";
+        if (eStop) { z.state = "ESTOP"; z.energized = false; z.hold = 0; }
+        else if (ptwT3Lock && z.group === "T3") { z.state = "PTW-OFF"; z.energized = false; z.hold = 0; }
+        else if (zoneFaultT1Z4 && z.id === "T1-Z4") { z.state = "FAULT"; z.energized = false; z.hold = 0; }
+        else if (z.override === "FORCE_OFF" && !sensorFault) { z.state = "OFF"; z.energized = false; z.hold = 0; }
+        else if (z.override === "FORCE_ON") { z.state = "ON"; z.energized = true; z.hold = holdTimerSec; }
+        else if (sensorFault) { z.state = "FAILSAFE-ON"; z.energized = true; }
+        else if (policy === "always_on") { z.state = z.occ > 0 ? (isLink ? "SWITCH" : "ON") : "LOCKED"; z.energized = true; }
+        else {
+          if (z.occ > 0) { z.state = isLink ? "SWITCH" : "ON"; z.energized = true; z.hold = holdTimerSec; }
+          else if (pre[z.id]) { z.state = isLink ? "SWITCH" : "PRE-ON"; z.energized = true; z.hold = holdTimerSec; }
+          else if (z.energized && z.hold > 0) { z.state = "HOLD"; z.energized = true; if (playing) z.hold = Math.max(0, z.hold - dt); }
+          else { z.state = "OFF"; z.energized = false; z.hold = 0; }
+        }
+
+        const wasOn = !["OFF", "ESTOP", "FAULT", "PTW-OFF"].includes(z.prev);
+        const isOn  = !["OFF", "ESTOP", "FAULT", "PTW-OFF"].includes(z.state);
+        if (wasOn !== isOn) { z.ops++; switchOps++; }
+        if (z.energized) {
+          const isParkedAux = (z.id === "T3-Z1") && trains.some(t => t.parked) && z.occ > 0;
+          z.p = idleP + (z.occ > 0 ? (isParkedAux ? trP * 0.35 : trP) : 0);
+          z.v = vNom * (1 - (z.occ > 0 ? 0.014 : 0.002));
+          z.a = z.p / (scaleMode === "proto" ? z.v : z.v / 1000);
+          liveP += z.p;
+        } else { z.p = 0; z.v = 0; z.a = 0; }
+      }
+
+      if (playing && dt > 0 && !eStop) { totalActualEnergy += liveP * (dt / 3600); totalBaseEnergy += baseP * (dt / 3600); }
+      chartAccum += dt;
+      if (playing && chartAccum >= 0.45) { chartAccum = 0; powerHistory.push({ t: simTime, actual: liveP, base: baseP }); if (powerHistory.length > historyLen) powerHistory.shift(); }
+    }
+
+    // =========================================================================
+    // THREE.JS — 3 CLASSIC FLAT TRACKS + 2 CLASSIC INTERLINKS + TOUR CAMERA
+    // =========================================================================
+    let scene, camera, renderer, controls, sunLight, hemiLight;
+    let camPreset = "overview", tourTime = 0;
+    const vis = {}, signals = {};
+
+    const STATE_VIS = {
+      "OFF":         { col: 0x2a3644, em: 0x000000, emI: 0.0,  lightI: 0.0, strip: 0x16202c },
+      "PRE-ON":      { col: 0x2563eb, em: 0x1d4ed8, emI: 1.5,  lightI: 1.5, strip: 0x2563eb },
+      "ON":          { col: 0x16a34a, em: 0x15803d, emI: 1.6,  lightI: 2.1, strip: 0x16a34a },
+      "LOCKED":      { col: 0x22c55e, em: 0x15803d, emI: 1.65, lightI: 2.2, strip: 0x16a34a },
+      "SWITCH":      { col: 0x14b8a6, em: 0x0f766e, emI: 1.75, lightI: 2.3, strip: 0x14b8a6 },
+      "HOLD":        { col: 0xd97706, em: 0xb45309, emI: 1.4,  lightI: 1.2, strip: 0xd97706 },
+      "FAILSAFE-ON": { col: 0xd97706, em: 0xb45309, emI: 1.5,  lightI: 1.5, strip: 0xd97706 },
+      "PTW-OFF":     { col: 0x7e22ce, em: 0x6b21a8, emI: 1.25, lightI: 0.85, strip: 0x9333ea },
+      "FAULT":       { col: 0xdc2626, em: 0x991b1b, emI: 1.8,  lightI: 1.6, strip: 0xef4444 },
+      "ESTOP":       { col: 0xdc2626, em: 0x991b1b, emI: 1.5,  lightI: 1.2, strip: 0xef4444 }
+    };
+
+    function makeGroundLabel(text, bdCol, w = 220, h = 48, sx = 5.4, sy = 1.05) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(7,17,30,0.92)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = bdCol; ctx.lineWidth = 3; ctx.strokeRect(2, 2, w - 4, h - 4);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 20px Segoe UI, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, w / 2, h / 2 + 1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+      m.rotation.x = -Math.PI / 2; return m;
+    }
+
+    function buildFlatCurvedTrack(routeKey, x0, x1, segs, stripSide, railMat, sleeperMat, ballastMat) {
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x2a3644, emissive: 0x000000, emissiveIntensity: 0 });
+      const stripMat = new THREE.MeshStandardMaterial({ color: 0x16202c, emissive: 0x000000, emissiveIntensity: 0 });
+      for (let k = 0; k < segs; k++) {
+        const xa = x0 + (x1 - x0) * (k / segs), xb = x0 + (x1 - x0) * ((k + 1) / segs);
+        const pa = evalRoutePoint(routeKey, xa), pb = evalRoutePoint(routeKey, xb);
+        const mx = (pa.x + pb.x) / 2, mz = (pa.z + pb.z) / 2, dx = pb.x - pa.x, dz = pb.z - pa.z;
+        const len = Math.hypot(dx, dz) + 0.08, yaw = Math.atan2(-dz, dx);
+        const nx = dz / Math.hypot(dx, dz), nz = -dx / Math.hypot(dx, dz);
+
+        const bal = new THREE.Mesh(new THREE.BoxGeometry(len + 0.14, 0.16, 3.15), ballastMat);
+        bal.position.set(mx, 0.08, mz); bal.rotation.y = yaw; scene.add(bal);
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 2.28), sleeperMat);
+        sl.position.set(mx, 0.18, mz); sl.rotation.y = yaw; scene.add(sl);
+        [-0.75, 0.75].forEach(off => {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.13, 0.105), railMat);
+          r.position.set(mx + nx * off, RAIL_Y, mz + nz * off); r.rotation.y = yaw; scene.add(r);
+        });
+        const wSeg = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 0.14), wireMat);
+        wSeg.position.set(mx, WIRE_Y, mz); wSeg.rotation.y = yaw; scene.add(wSeg);
+        const stSeg = new THREE.Mesh(new THREE.BoxGeometry(len, 0.11, 0.32), stripMat);
+        stSeg.position.set(mx + nx * (stripSide * 1.78), 0.06, mz + nz * (stripSide * 1.78)); stSeg.rotation.y = yaw; scene.add(stSeg);
+      }
+      const mid = evalRoutePoint(routeKey, (x0 + x1) / 2);
+      const pool = new THREE.PointLight(0x14b8a6, 0.0, 18, 1.5); pool.position.set(mid.x, WIRE_Y - 0.35, mid.z); scene.add(pool);
+      const orbMat = new THREE.MeshStandardMaterial({ color: 0x2a3644, emissive: 0x000000, emissiveIntensity: 0 });
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), orbMat); orb.position.set(mid.x, WIRE_Y + 0.65, mid.z); scene.add(orb);
+      return { wireMat, stripMat, pool, orbMat };
+    }
+
+    function buildSignal(id, x, z, faceDir) {
+      const g = new THREE.Group();
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 }));
+      mast.position.y = 1.5; g.add(mast);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.96, 0.34), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      head.position.set(0, 2.75, 0); g.add(head);
+      const mkLamp = (yOff, hex) => {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.105, 14), mat);
+        lens.rotation.y = faceDir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        lens.position.set(faceDir > 0 ? -0.10 : 0.10, 2.75 + yOff, 0); g.add(lens);
+        return { mat, hex };
+      };
+      const gL = mkLamp(0.28, 0x22c55e), yL = mkLamp(0.0, 0xfbbf24), rL = mkLamp(-0.28, 0xef4444);
+      g.position.set(x, 0, z); scene.add(g);
+      signals[id] = { g: gL, y: yL, r: rL };
+    }
+    function setSignal(id, aspect) {
+      const s = signals[id]; if (!s) return;
+      s.g.mat.color.setHex(aspect === "G" ? s.g.hex : 0x16202c);
+      s.y.mat.color.setHex(aspect === "Y" ? s.y.hex : 0x16202c);
+      s.r.mat.color.setHex(aspect === "R" ? s.r.hex : 0x16202c);
+    }
+    function buildPointBox(x, z) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 0.58), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.45 }));
+      box.position.set(x, 0.16, z); scene.add(box);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.16), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+      cap.position.set(x, 0.36, z); scene.add(cap);
+    }
+
+    function initThree() {
+      const canvas = document.getElementById("threeCanvas");
+      if (typeof THREE === "undefined" || !canvas) return;
+      scene = new THREE.Scene(); scene.background = new THREE.Color(0x060f1b); scene.fog = new THREE.FogExp2(0x060f1b, 0.0050);
+      camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.2, 340);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.06; controls.maxPolarAngle = Math.PI / 2.05; controls.minDistance = 12; controls.maxDistance = 145;
+
+      hemiLight = new THREE.HemisphereLight(0x415c7a, 0x070f19, 0.56); scene.add(hemiLight);
+      sunLight = new THREE.DirectionalLight(0xa3c7ed, 0.64); sunLight.position.set(20, 44, 30); scene.add(sunLight);
+
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(340, 240), new THREE.MeshStandardMaterial({ color: 0x0b1523, roughness: 0.94 }));
+      ground.rotation.x = -Math.PI / 2; scene.add(ground);
+      const grid = new THREE.GridHelper(220, 55, 0x16293d, 0x0f1f30); grid.position.y = 0.01; scene.add(grid);
+
+      const ballastMat = new THREE.MeshStandardMaterial({ color: 0x222c38, roughness: 0.95 });
+      const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x3e4b5b, roughness: 0.9 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xa1b0c2, metalness: 0.86, roughness: 0.22 });
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5b6e, metalness: 0.55, roughness: 0.45 });
+      const sleeperGeo = new THREE.BoxGeometry(0.28, 0.1, 2.28);
+
+      // Clean 25 kV Power Box on far left
+      const pwr = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 15.0), new THREE.MeshStandardMaterial({ color: 0x182a3e, roughness: 0.55 }));
+      pwr.position.set(X_MIN - 4.2, 1.2, 0); scene.add(pwr);
+      const pLbl = makeGroundLabel("25 kV POWER", "#4ade80", 240, 48, 5.2, 1.05);
+      pLbl.position.set(X_MIN - 4.2, 0.04, 9.2); scene.add(pLbl);
+
+      // 1. THREE PARALLEL CLASSIC TRACKS (T1, T2, T3)
+      [
+        { id: "T1", z: Z_T1, txt: "T1 MAIN (L→R)", col: "#4ade80", side: -1 },
+        { id: "T2", z: Z_T2, txt: "T2 MAIN (R→L)", col: "#60a5fa", side:  1 },
+        { id: "T3", z: Z_T3, txt: "T3 TRACK (YARD)", col: "#fbbf24", side:  1 }
+      ].forEach((tr, ti) => {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(CORRIDOR_LEN + 4, 0.16, 3.15), ballastMat);
+        bed.position.set(0, 0.08, tr.z); scene.add(bed);
+        for (let x = X_MIN - 1; x <= X_MAX + 1; x += 1.35) {
+          const sl = new THREE.Mesh(sleeperGeo, sleeperMat); sl.position.set(x, 0.18, tr.z); scene.add(sl);
+        }
+        [-0.75, 0.75].forEach(zo => {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(CORRIDOR_LEN + 4, 0.13, 0.105), railMat); r.position.set(0, RAIL_Y, tr.z + zo); scene.add(r);
+        });
+        const feed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.11, 0.11), new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.75 }));
+        feed.position.set(X_MIN - 1.1, WIRE_Y, tr.z); scene.add(feed);
+
+        const nm = makeGroundLabel(tr.txt, tr.col, 260, 48, 6.2, 1.05);
+        nm.position.set(X_MIN + 2.8, 0.04, tr.z + (ti === 0 ? -4.3 : ti === 2 ? 4.3 : 2.9)); scene.add(nm);
+
+        for (let g = 0; g <= ZONES_PER_MAIN; g++) {
+          const gx = X_MIN + g * ZONE_LEN;
+          const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 0.16), poleMat); pole.position.set(gx, 2.2, tr.z - 1.85); scene.add(pole);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.95), poleMat); arm.position.set(gx, WIRE_Y + 0.35, tr.z - 0.9); scene.add(arm);
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          disc.rotation.z = Math.PI / 2; disc.position.set(gx, WIRE_Y, tr.z); scene.add(disc);
+        }
+        for (let i = 0; i < ZONES_PER_MAIN; i++) {
+          const cx = X_MIN + i * ZONE_LEN + ZONE_LEN / 2;
+          const wireMat = new THREE.MeshStandardMaterial({ color: 0x2a3644, emissive: 0x000000, emissiveIntensity: 0 });
+          const wire = new THREE.Mesh(new THREE.BoxGeometry(ZONE_LEN - 0.42, 0.14, 0.14), wireMat); wire.position.set(cx, WIRE_Y, tr.z); scene.add(wire);
+          const stripMat = new THREE.MeshStandardMaterial({ color: 0x16202c, emissive: 0x000000, emissiveIntensity: 0 });
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(ZONE_LEN - 0.55, 0.11, 0.34), stripMat); strip.position.set(cx, 0.06, tr.z + tr.side * 1.8); scene.add(strip);
+          const pool = new THREE.PointLight(0x16a34a, 0.0, 15, 1.5); pool.position.set(cx, WIRE_Y - 0.3, tr.z); scene.add(pool);
+          const orbMat = new THREE.MeshStandardMaterial({ color: 0x2a3644, emissive: 0x000000, emissiveIntensity: 0 });
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), orbMat); orb.position.set(cx, WIRE_Y + 0.65, tr.z - 1.85); scene.add(orb);
+          if (ti !== 1) {
+            const zt = makeGroundLabel(`Z${i + 1}`, "#475569", 92, 42, 2.0, 0.9); zt.position.set(cx, 0.04, tr.z + tr.side * 2.75); scene.add(zt);
+          }
+          vis[`${tr.id}-Z${i + 1}`] = { wireMat, stripMat, pool, orbMat };
+        }
+      });
+
+      // 2. TWO CLASSIC FLAT INTERLINKS (`LINK-A`: T1 -22 <-> T2 -6, `LINK-B`: T2 +6 <-> T3 +22)
+      vis["LINK-A"] = buildFlatCurvedTrack("t1_to_t2", LA_X0, LA_X1, 26, -1, railMat, sleeperMat, ballastMat);
+      vis["LINK-B"] = buildFlatCurvedTrack("t2_to_t3", LB_X0, LB_X1, 26,  1, railMat, sleeperMat, ballastMat);
+      const lka = makeGroundLabel("LINK-A (T1↔T2)", "#14b8a6", 250, 46, 5.6, 1.0); lka.position.set(-14, 0.05, -2.8); scene.add(lka);
+      const lkb = makeGroundLabel("LINK-B (T2↔T3)", "#14b8a6", 250, 46, 5.6, 1.0); lkb.position.set( 14, 0.05,  2.8); scene.add(lkb);
+
+      // 3. Point-Machine Boxes & 7 × 3-Aspect Signals (R/Y/G)
+      buildPointBox(LA_X0 - 0.4, Z_T1 + 1.9); buildPointBox(LA_X1 + 0.4, Z_T2 - 1.9);
+      buildPointBox(LB_X0 - 0.4, Z_T2 + 1.9); buildPointBox(LB_X1 + 0.4, Z_T3 - 1.9);
+      buildSignal("SIG_T1_IN", -32, Z_T1 - 2.1,  1);
+      buildSignal("SIG_T1_LA", -24, Z_T1 - 2.1,  1);
+      buildSignal("SIG_T2_IN",  32, Z_T2 + 2.1, -1);
+      buildSignal("SIG_T2_LB",   4, Z_T2 + 2.1,  1);
+      buildSignal("SIG_T3_IN", -32, Z_T3 + 2.1,  1);
+      buildSignal("SIG_T3_LB",  24, Z_T3 + 2.1,  1);
+      buildSignal("SIG_T3_PK",  28, Z_T3 + 2.1, -1);
+
+      resizeThree();
+    }
+
+    function createTrainMeshes(tr) {
+      const meta = ROUTE_META[tr.routeKey];
+      const group = new THREE.Group();
+      const nU = tr.coaches + 1, gap = 0.28, uLen = (tr.lengthM - gap * (nU - 1)) / nU, h = 1.62, w = 1.5;
+      const engMat = new THREE.MeshStandardMaterial({ color: meta.color, metalness: 0.45, roughness: 0.35 });
+      const coachMat = new THREE.MeshStandardMaterial({ color: 0x26384d, metalness: 0.28, roughness: 0.45 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: meta.stripe, emissive: meta.stripe, emissiveIntensity: 0.45 });
+      const winMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75 });
+      const unitMeshes = [];
+
+      for (let c = 0; c < nU; c++) {
+        const isEng = c === 0, unit = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(uLen, h, w), isEng ? engMat : coachMat);
+        body.position.y = RAIL_Y + 0.24 + h / 2; unit.add(body);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(uLen + 0.02, 0.14, w + 0.02), stripeMat);
+        stripe.position.y = RAIL_Y + 0.62; unit.add(stripe);
+        if (isEng) {
+          const ws = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, w - 0.18), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+          ws.position.set(tr.dir * (uLen / 2 - 0.05), RAIL_Y + 1.35, 0); unit.add(ws);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, tr.parked ? 3.0 : 7.6, 14, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: tr.parked ? 0.08 : 0.18, depthWrite: false, side: THREE.DoubleSide }));
+          cone.rotation.z = tr.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          cone.position.set(tr.dir * (uLen / 2 + (tr.parked ? 1.5 : 3.8)), RAIL_Y + 0.65, 0); unit.add(cone);
+          const roofY = RAIL_Y + 0.24 + h, pH = WIRE_Y - roofY - 0.08;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, pH, 0.1), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8 }));
+          post.position.set(0, roofY + pH / 2, 0); unit.add(post);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 1.0), stripeMat); bar.position.set(0, WIRE_Y - 0.1, 0); unit.add(bar);
+        } else {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(uLen - 0.28, 0.42, w + 0.03), winMat);
+          win.position.y = RAIL_Y + 1.32; unit.add(win);
+          if (c === nU - 1) [-0.4, 0.4].forEach(tz => {
+            const tl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            tl.position.set(-tr.dir * (uLen / 2 + 0.03), RAIL_Y + 0.65, tz); unit.add(tl);
+          });
+        }
+        [-uLen * 0.3, uLen * 0.3].forEach(wx => [-0.75, 0.75].forEach(wz => {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 10), wheelMat);
+          wh.rotation.x = Math.PI / 2; wh.position.set(wx, RAIL_Y + 0.22, wz); unit.add(wh);
+        }));
+        group.add(unit); unitMeshes.push({ mesh: unit, offsetM: c * (uLen + gap) + uLen / 2 });
+      }
+      scene.add(group); tr.group = group; tr.unitMeshes = unitMeshes;
+    }
+
+    function applyOverviewCamera() {
+      if (!camera || !controls) return;
+      const asp = camera.aspect || 1.75;
+      const dist = asp < 1.9 ? Math.min(108, Math.max(60, 114 / asp)) : 62;
+      camera.position.set(0, dist * 0.54, dist * 0.88);
+      controls.target.set(0, 0.5, 0.4);
+    }
+    function setCameraPreset(preset, btn) {
+      camPreset = preset;
+      document.querySelectorAll(".btn-cam").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (!camera || !controls) return;
+      if (preset === "overview") applyOverviewCamera();
+      else if (preset === "links") { camera.position.set(0, 18, 28); controls.target.set(0, 1.0, 0); }
+      else if (preset === "hero") { camera.position.set(-34, 4.2, 13.5); controls.target.set(10, 2.0, 0); }
+      else if (preset === "top") { const asp = camera.aspect || 1.75; camera.position.set(0, Math.min(124, Math.max(82, 138 / asp)), 6.5); controls.target.set(0, 0, 1.2); }
+    }
+    function toggleLighting() {
+      nightMode = !nightMode;
+      document.getElementById("lightToggleBtn").textContent = nightMode ? "Night Mode" : "Studio Day";
+      if (!scene) return;
+      if (nightMode) { scene.background.setHex(0x060f1b); scene.fog.color.setHex(0x060f1b); sunLight.intensity = 0.64; hemiLight.intensity = 0.56; }
+      else { scene.background.setHex(0xdbe5ef); scene.fog.color.setHex(0xdbe5ef); sunLight.intensity = 1.25; hemiLight.intensity = 0.92; }
+    }
+    function resizeThree() {
+      const wrap = document.getElementById("viewportWrap");
+      if (!renderer || !wrap || !wrap.clientWidth) return;
+      camera.aspect = wrap.clientWidth / wrap.clientHeight; camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+      if (camPreset === "overview") applyOverviewCamera();
+    }
+
+    function updateThree(dt) {
+      if (!renderer || !scene) return;
+      for (const z of zones) {
+        const v = vis[z.id]; if (!v) continue;
+        const s = STATE_VIS[z.state] || STATE_VIS["OFF"];
+        v.wireMat.color.setHex(s.col); v.wireMat.emissive.setHex(s.em); v.wireMat.emissiveIntensity = z.state === "OFF" ? 0 : s.emI;
+        v.stripMat.color.setHex(s.strip); v.stripMat.emissive.setHex(s.em); v.stripMat.emissiveIntensity = z.state === "OFF" ? 0 : s.emI * 0.85;
+        v.orbMat.color.setHex(s.col); v.orbMat.emissive.setHex(s.em); v.orbMat.emissiveIntensity = z.state === "OFF" ? 0 : s.emI;
+        v.pool.color.setHex(s.col); v.pool.intensity = z.state === "OFF" ? 0 : (nightMode ? s.lightI : s.lightI * 0.35);
+      }
+
+      // Live 7 × 3-Aspect Signals
+      const laOn = zMap["LINK-A"].state === "SWITCH", lbOn = zMap["LINK-B"].state === "SWITCH";
+      setSignal("SIG_T1_IN", eStop || zoneFaultT1Z4 || zMap["T1-Z2"].occ > 0 ? "R" : "G");
+      setSignal("SIG_T1_LA", eStop || zoneFaultT1Z4 ? "R" : laOn ? "Y" : "G");
+      setSignal("SIG_T2_IN", eStop || zMap["T2-Z6"].occ > 0 ? "R" : "G");
+      setSignal("SIG_T2_LB", eStop || zMap["T2-Z5"].occ > 0 ? "R" : lbOn ? "Y" : "G");
+      setSignal("SIG_T3_IN", eStop || ptwT3Lock || zMap["T3-Z2"].occ > 0 ? "R" : "G");
+      setSignal("SIG_T3_LB", eStop || ptwT3Lock ? "R" : lbOn ? "Y" : "G");
+      setSignal("SIG_T3_PK", eStop || ptwT3Lock || trains.some(t => t.parked) ? "R" : "G");
+
+      for (const tr of trains) {
+        if (!tr.group) createTrainMeshes(tr);
+        for (const u of tr.unitMeshes) {
+          const sx = tr.headX - tr.dir * u.offsetM;
+          const pose = sampleRoutePose(tr.routeKey, sx);
+          u.mesh.position.set(pose.x, 0, pose.z); u.mesh.rotation.y = pose.yaw;
+        }
+      }
+
+      if (camPreset === "tour") {
+        tourTime += dt * 0.22;
+        const x = Math.sin(tourTime) * 28, z = 22 + Math.cos(tourTime * 0.7) * 10;
+        camera.position.lerp(new THREE.Vector3(x, 14 + Math.sin(tourTime * 1.2) * 3, z), 0.04);
+        controls.target.lerp(new THREE.Vector3(Math.sin(tourTime * 0.5) * 8, 1.2, 0), 0.05);
+      } else if (camPreset === "follow") {
+        const lead = trains.find(t => !t.parked) || trains[0];
+        if (lead) {
+          const p = sampleRoutePose(lead.routeKey, lead.headX);
+          camera.position.lerp(new THREE.Vector3(p.x - lead.dir * 12, 10, p.z + 18), 0.06);
+          controls.target.lerp(new THREE.Vector3(p.x + lead.dir * 4, 1.8, p.z), 0.08);
+        }
+      }
+      controls.update(); renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // ROI, CHARTS, SCOREBOARD & EXPORT
+    // =========================================================================
+    function setRoiPreset(pct, capex, opex) { document.getElementById("roiPct").value = pct; document.getElementById("roiCapex").value = capex; document.getElementById("roiOpex").value = opex; calcROI(); }
+    function calcROI() {
+      const len = +document.getElementById("roiLen").value, tariff = +document.getElementById("roiTariff").value;
+      const pct = +document.getElementById("roiPct").value, cap100 = +document.getElementById("roiCapex").value, op100 = +document.getElementById("roiOpex").value;
+      document.getElementById("roiLenLbl").textContent = `${len} RKM`; document.getElementById("roiTariffLbl").textContent = `₹${tariff.toFixed(2)} / kWh`;
+      document.getElementById("roiPctLbl").textContent = `${pct.toFixed(1)}%`; document.getElementById("roiCapexLbl").textContent = `₹${cap100.toFixed(2)} Cr`;
+      document.getElementById("roiOpexLbl").textContent = `₹${op100} L`;
+      const sc = len / 100, base = 50_000_000 * sc, saved = base * pct / 100;
+      const gross = (saved * tariff) / 1e5 + (pct >= 1.5 ? 12 * sc : 0);
+      const capL = cap100 * 100 * sc, opL = op100 * sc, netL = gross - opL;
+      const pb = netL > 0 ? capL / netL : null, roi5 = ((netL * 5 - capL) / capL) * 100;
+      document.getElementById("roiKwh").textContent = `${(saved / 1e6).toFixed(2)} M kWh`;
+      document.getElementById("roiNet").textContent = netL >= 100 ? `₹${(netL / 100).toFixed(2)} Cr` : `₹${netL.toFixed(1)} L`;
+      document.getElementById("roiNet").style.color = netL >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("roiPayback").textContent = pb ? `${pb.toFixed(1)} yrs` : "Negative";
+      document.getElementById("roi5yr").textContent = `${roi5 >= 0 ? "+" : ""}${roi5.toFixed(1)}%`;
+      document.getElementById("roi5yr").style.color = roi5 >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("roiFootnote").textContent = `CO₂ avoided: ~${Math.round(saved * 0.72 / 1000)} t/yr @ 0.72 kg/kWh (hypothetical).`;
+      const c = document.getElementById("roiChart"); if (!c) return;
+      const r = c.parentElement.getBoundingClientRect(); if (!r.width) return;
+      const dpr = window.devicePixelRatio || 1; c.width = r.width * dpr; c.height = r.height * dpr;
+      const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+      const W = r.width, H = r.height, pad = { l: 48, r: 14, t: 14, b: 24 }, cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const vals = [0, 1, 2, 3, 4, 5].map(y => -capL + y * netL), mn = Math.min(-capL, ...vals) * 1.15, mx = Math.max(capL * 0.3, ...vals) * 1.15;
+      const yF = v => pad.t + ((mx - v) / (mx - mn)) * ch;
+      ctx.clearRect(0, 0, W, H); ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(pad.l, yF(0)); ctx.lineTo(W - pad.r, yF(0)); ctx.stroke();
+      const bw = Math.min(44, cw / 9), gap = (cw - bw * 6) / 7;
+      vals.forEach((v, i) => {
+        const x = pad.l + gap + i * (bw + gap), yt = Math.min(yF(v), yF(0)), bh = Math.max(2, Math.abs(yF(v) - yF(0)));
+        ctx.fillStyle = v >= 0 ? "#15803d" : "#64748b"; ctx.fillRect(x, yt, bw, bh);
+        ctx.fillStyle = "#1e293b"; ctx.font = "bold 9.5px Consolas,monospace"; ctx.textAlign = "center"; ctx.fillText(`Y${i}`, x + bw / 2, H - 7);
+      });
+    }
+
+    function drawPowerChart() {
+      const c = document.getElementById("powerChart"); if (!c) return;
+      const r = c.parentElement.getBoundingClientRect(); if (!r.width) return;
+      const dpr = window.devicePixelRatio || 1; c.width = r.width * dpr; c.height = r.height * dpr;
+      const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+      const W = r.width, H = r.height, pad = { l: 46, r: 10, t: 12, b: 22 }, cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      ctx.clearRect(0, 0, W, H);
+      const maxB = scaleMode === "proto" ? (params.protoIdleW * 23 + params.protoTrainW * 4) * 1.1 : (params.realIdleKW * 23 + params.realTrainKW * 4) * 1.1;
+      const dMax = Math.max(maxB * 0.4, ...powerHistory.map(p => Math.max(p.actual, p.base) * 1.12));
+      ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "10px Consolas,monospace"; ctx.textAlign = "right";
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + ch - (g / 4) * ch;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillText(scaleMode === "proto" ? ((g / 4) * dMax).toFixed(1) : Math.round((g / 4) * dMax), pad.l - 5, y + 3);
+      }
+      if (powerHistory.length < 2) return;
+      const xf = i => pad.l + (i / (historyLen - 1)) * cw, yf = v => pad.t + ch - Math.min(1, v / dMax) * ch;
+      ctx.save(); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.7; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); powerHistory.forEach((p, i) => i ? ctx.lineTo(xf(i), yf(p.base)) : ctx.moveTo(xf(i), yf(p.base))); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); powerHistory.forEach((p, i) => i ? ctx.lineTo(xf(i), yf(p.actual)) : ctx.moveTo(xf(i), yf(p.actual)));
+      ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.lineTo(xf(powerHistory.length - 1), pad.t + ch); ctx.lineTo(xf(0), pad.t + ch); ctx.closePath();
+      ctx.fillStyle = "rgba(21,128,61,0.14)"; ctx.fill();
+      ctx.fillStyle = "#64748b"; ctx.textAlign = "center"; ctx.font = "10px sans-serif";
+      ctx.fillText(`Green: OCTOPUS · Dashed: Always-ON (${unitLabel()})`, pad.l + cw / 2, H - 4);
+    }
+
+    function renderScoreboard() {
+      const box = document.getElementById("liveScoreboard"); if (!box) return;
+      const lblOf = z => z.state === "ON" || z.state === "LOCKED" ? "ON" : z.state === "PRE-ON" ? "NXT" : z.state === "SWITCH" ? "SW" : z.state === "HOLD" ? "HLD" : z.state === "PTW-OFF" ? "PTW" : z.state === "FAULT" ? "FLT" : z.state === "FAILSAFE-ON" ? "SAF" : z.state === "ESTOP" ? "0V" : "OFF";
+      const cell = (z, name) => `<span class="sb-cell ${z.state}">${name}:${lblOf(z)}</span>`;
+      box.innerHTML =
+        `<div class="sb-row"><span class="sb-lbl">T1 →</span>${zones.slice(0, 7).map((z, i) => cell(z, "Z" + (i + 1))).join("")}${cell(zMap["LINK-A"], "L-A")}</div>` +
+        `<div class="sb-row"><span class="sb-lbl">T2 ←</span>${zones.slice(7, 14).map((z, i) => cell(z, "Z" + (i + 1))).join("")}${cell(zMap["LINK-B"], "L-B")}</div>` +
+        `<div class="sb-row"><span class="sb-lbl">T3 →</span>${zones.slice(14, 21).map((z, i) => cell(z, "Z" + (i + 1))).join("")}</div>`;
+    }
+
+    function renderUI() {
+      const active = zones.filter(z => z.energized).length, nxt = zones.filter(z => z.state === "PRE-ON").length, off = zones.filter(z => !z.energized).length;
+      const liveP = zones.reduce((a, z) => a + z.p, 0);
+      const idleP = scaleMode === "proto" ? params.protoIdleW : params.realIdleKW, trP = scaleMode === "proto" ? params.protoTrainW : params.realTrainKW;
+      const baseP = eStop ? 0 : zones.reduce((a, z) => a + idleP + (z.occ > 0 ? trP : 0), 0);
+      const savedAbs = Math.max(0, totalBaseEnergy - totalActualEnergy), savedPct = totalBaseEnergy > 0 ? (savedAbs / totalBaseEnergy) * 100 : 0;
+      const fmtE = v => `${v.toFixed(scaleMode === "proto" ? 4 : 2)} ${energyUnit()}`;
+
+      document.getElementById("ovZones").textContent = `${active} / 23`;
+      document.getElementById("ovLinks").textContent = `A: ${zMap["LINK-A"].state} · B: ${zMap["LINK-B"].state}`;
+      document.getElementById("ovLiveP").textContent = `${pwrFmt(liveP)} · ${trains.length} trains`;
+      document.getElementById("ovSaved").textContent = `${savedPct.toFixed(1)}%`;
+
+      document.getElementById("simClock").textContent = `T+ ${fmtTime(simTime)}`;
+      document.getElementById("kpiActiveZones").textContent = `${active} / 23`;
+      document.getElementById("kpiZonesSub").textContent = `${nxt} next · ${off} off`;
+      document.getElementById("kpiLivePower").textContent = pwrFmt(liveP);
+      document.getElementById("kpiLiveSub").textContent = `${currFmt(zones.reduce((a, z) => a + z.a, 0))} @ ${voltFmt(active > 0 ? zones.filter(z => z.energized).reduce((a, z) => a + z.v, 0) / active : 0)}`;
+      document.getElementById("kpiBasePower").textContent = pwrFmt(baseP);
+      document.getElementById("kpiSavedPct").textContent = `${savedPct.toFixed(1)}%`;
+      document.getElementById("kpiSavedAbs").textContent = `${savedAbs.toFixed(scaleMode === "proto" ? 3 : 2)} ${energyUnit()} saved`;
+      document.getElementById("kpiLinkStatus").textContent = `A: ${zMap["LINK-A"].state} · B: ${zMap["LINK-B"].state}`;
+
+      document.getElementById("repMode").textContent = scaleMode === "proto" ? "12 V DC Prototype" : "25 kV AC (Sim)";
+      document.getElementById("repTime").textContent = fmtTime(simTime);
+      document.getElementById("repBase").textContent = fmtE(totalBaseEnergy);
+      document.getElementById("repActual").textContent = fmtE(totalActualEnergy);
+      document.getElementById("repSaved").textContent = fmtE(savedAbs);
+      document.getElementById("repPct").textContent = `${savedPct.toFixed(1)}%`;
+
+      if (currentView === "sim3d") {
+        renderScoreboard();
+        const shown = trackFilter === "ALL" ? zones : zones.filter(z => z.group === trackFilter);
+        document.getElementById("zoneTableBody").innerHTML = shown.map(z => `
+          <tr><td class="mono"><strong>${z.id}</strong></td><td><span class="badge ${z.state}">${z.state}</span></td><td class="mono">${z.axles}</td><td class="mono">${voltFmt(z.v)}</td><td class="mono">${currFmt(z.a)}</td><td class="mono"><strong>${pwrFmt(z.p)}</strong></td><td class="mono">${z.ops}</td>
+          <td><select onchange="setZoneOverride('${z.id}', this.value)" style="padding:2px 5px;font-size:11px">
+            <option value="AUTO" ${z.override === "AUTO" ? "selected" : ""}>Auto</option>
+            <option value="FORCE_ON" ${z.override === "FORCE_ON" ? "selected" : ""}>Force ON</option>
+            <option value="FORCE_OFF" ${z.override === "FORCE_OFF" ? "selected" : ""}>Force OFF</option>
+          </select></td></tr>`).join("");
+        drawPowerChart();
+      }
+      if (currentView === "ops") {
+        document.getElementById("aiNextDispatch").textContent = `${trains.length} active train(s)`;
+        document.getElementById("aiTrainTable").innerHTML = trains.length === 0
+          ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px">No trains active.</td></tr>`
+          : trains.map(tr => `<tr><td class="mono"><strong>${tr.name}</strong></td><td>${ROUTE_META[tr.routeKey].label}</td><td><span class="badge ${tr.parked ? 'ON' : 'SWITCH'}">${tr.parked ? 'PARKED ON' : 'MOVING'}</span></td><td class="mono">${tr.headX.toFixed(1)} m</td></tr>`).join("");
+        renderAlerts(); renderLogs();
+      }
+    }
+
+    function renderAlerts() {
+      document.getElementById("alertsList").innerHTML = alerts.length === 0 ? `<div style="padding:14px;text-align:center;color:var(--muted)">No safety alerts.</div>` : alerts.map(a => `<div class="alert-item ${a.acked ? 'acked' : ''}"><div><span class="badge ${a.severity}">${a.severity}</span> <strong>${a.source}</strong> <span style="color:var(--muted);font-family:var(--mono);font-size:10px">T+${a.time}</span><div style="font-size:11.2px">${a.msg}</div></div>${a.acked ? `<span style="font-size:10px;color:var(--muted)">Ack'd</span>` : `<button class="btn btn-sm" onclick="ackAlert(${a.id})">Ack</button>`}</div>`).join("");
+      document.getElementById("historyTableBody").innerHTML = moveHistory.length === 0 ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px">Completed runs appear here.</td></tr>` : moveHistory.map(h => `<tr><td class="mono"><strong>${h.name}</strong></td><td>${h.route}</td><td class="mono">${h.span}</td><td class="mono">${h.dur}</td></tr>`).join("");
+    }
+    function renderLogs() {
+      const f = document.getElementById("logFilter").value, shown = f === "ALL" ? logs : logs.filter(l => l.level === f);
+      document.getElementById("logList").innerHTML = shown.length === 0 ? `<div style="padding:14px;text-align:center;color:var(--muted)">No events.</div>` : shown.map(l => `<div class="log-row"><span style="color:var(--muted)">T+${l.time}</span><span class="log-lvl ${l.level}">${l.level}</span><span style="font-weight:700;color:var(--navy)">${l.source}</span><span>${l.msg}</span></div>`).join("");
+    }
+    function exportCSV() {
+      const savedAbs = Math.max(0, totalBaseEnergy - totalActualEnergy), savedPct = totalBaseEnergy > 0 ? (savedAbs / totalBaseEnergy) * 100 : 0;
+      const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = ["OCTOPUS — 3-Track Report (Simulated)", `Generated,${esc(new Date().toISOString())}`, `Baseline (${energyUnit()}),${totalBaseEnergy.toFixed(4)}`, `Actual (${energyUnit()}),${totalActualEnergy.toFixed(4)}`, `Saved (${energyUnit()}),${savedAbs.toFixed(4)}`, `SavingsPercent (%),${savedPct.toFixed(2)}`, "", "Section,State,Axles,Voltage,Current,Power,Ops,Override", ...zones.map(z => [z.id, z.state, z.axles, z.v.toFixed(2), z.a.toFixed(4), z.p.toFixed(2), z.ops, z.override].join(","))];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }), url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `octopus-3track-report-${Date.now()}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener("resize", () => { if (currentView === "sim3d") { resizeThree(); drawPowerChart(); } if (currentView === "business") calcROI(); });
+    let lastTs = performance.now(), uiAccum = 0;
+    function loop(now) {
+      const dt = Math.min(0.08, (now - lastTs) / 1000); lastTs = now;
+      stepSimulation(dt);
+      if (currentView === "sim3d") updateThree(dt);
+      uiAccum += dt;
+      if (uiAccum >= 0.1) { uiAccum = 0; renderUI(); }
+      requestAnimationFrame(loop);
+    }
+
+    initThree();
+    calcROI();
+    addLog("INFO", "SYSTEM", "OCTOPUS 3-Track + 2-Interlink railway block-signalled prototype initialized.");
+    playStep(0);
+    renderUI();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

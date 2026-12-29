@@ -1,0 +1,3 @@
+# Optional external Python helper libraries (Blender bundles its own bpy/mathutils Python)
+requests>=2.31.0
+pillow>=10.0.0
