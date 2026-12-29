@@ -45,10 +45,10 @@ python 'C:\Users\Ramesh.k\.gemini\antigravity\scratch\rail-save-ai\server\rail_s
 ---
 
 ## 3. Working Web Application (Verified `?v=9`)
-- **Offline Zero-CDN Stack:** Three.js r128 + OrbitControls (`vendor/`), vanilla JS/CSS (`index.html`, `css/styles.css`, `js/`), Python stdlib `ThreadingHTTPServer` (`server/rail_save_server.py`), SQLite3 (`reports/octopus_history.db` — ~442 KB).
-- **11 Views:**
+- **Offline Zero-CDN Stack:** Three.js r128 + OrbitControls (`vendor/`), vanilla JS/CSS (`index.html`, `css/styles.css`, `js/`), Python stdlib `ThreadingHTTPServer` (`server/rail_save_server.py` with `Cache-Control: no-store`), SQLite3 (`reports/octopus_history.db`).
+- **13 Views:**
   1. Overview
-  2. 3D Railway (`228m × 88m`, 16 independent zones, dark obsidian-navy theme, `10m` parallel gap, smooth `~30°` horizontal station passing loop at `ST_Z = 16.0`, dynamic 3-aspect Red/Yellow/Green signals, junction rings at `JCT_WEST`/`JCT_EAST`, `One-by-One` vs `Multi-Train`, `Auto Cycle 1→4`, main `Speed` slider `15–150 km/h`, `Follow`, `Auto-Orbit`, `Labels`, `Connections`, `Yard: ON`, `Day/Night`, 16-zone mini-strip)
+  2. 3D Railway (`228m × 88m`, 16 independent zones, dark obsidian-navy theme, `10m` parallel gap, smooth `~30°` horizontal station passing loop at `ST_Z = 16.0`, dynamic 3-aspect Red/Yellow/Green signals, junction rings at `JCT_WEST`/`JCT_EAST`, `One-by-One` vs `Multi-Train`, `Auto Cycle 1→4`, main `Speed` slider `15–150 km/h`, `Follow`, `Auto-Orbit`, `Labels`, `Wires` workflow overlay, `Connections`, `Yard: ON`, `Day/Night`, 16-zone mini-strip, corner **TSS-01 Live Hardware PiP** synced to `OUT_SW · OUT_W · IN_SW · IN_W`, and 5-second momentum E-Stop with instant power cutoff → `STATION IS OFF` & resume on release)
   3. ON/OFF Workflow (7-stage closed-loop live view, `Auto Play`, `Slow Mo`, Zone Safety Decision Matrix, `Watch This Stage in 3D`)
   4. Train Control (`TR-01` Vande Bharat `R1`, `TR-02` WAP-7 `R3`, `TR-03` WAG-9 Freight `R2`, `TR-04` MEMU `R4`, live signal dots, hold reasons, actual/target speed)
   5. Electrical Zones (16 zones, simulation-only switching with occupancy refusal banner)
@@ -58,6 +58,8 @@ python 'C:\Users\Ramesh.k\.gemini\antigravity\scratch\rail-save-ai\server\rail_s
   9. Simulation Laboratory (`TEST 01–09`)
   10. Test Reports (SQLite event log + localStorage test history, CSV/JSON export, immediate clear)
   11. Settings (ESP32 WebSocket adapter `ws://192.168.4.1:81`, fault/comm/E-Stop/reset controls)
+  12. 3D Parts Gallery (`#parts` — all 20 floating 3D components with names underneath, 360° rotation, front/rear PCB details, click-to-focus inspector)
+  13. Live Wired 3D (`#wired` — high-clarity 3D 12 V DC bench prototype with color-coded animated cables, `Trace Wire`, live OLED, RFID Express/Freight, Fault Fail-Safe, 5-second momentum E-Stop, detachable/explode modules, camera presets, and 5-step Guided Tour)
 - **Verified Engineering Results:**
   - `node --check`: passed (`0`) on all 4 JS files
   - Route smoothness: `maxStepDeg = 5.65°–5.66°` on all 4 routes (`R1`–`R4`)
@@ -70,7 +72,7 @@ python 'C:\Users\Ramesh.k\.gemini\antigravity\scratch\rail-save-ai\server\rail_s
 ---
 
 ## 4. Saved Key Files
-- Web App: `index.html`, `css/styles.css`, `js/octopus_data.js`, `js/sim_engine.js`, `js/scene3d.js`, `js/ui_views.js`
+- Web App: `index.html`, `css/styles.css`, `js/octopus_data.js`, `js/sim_engine.js`, `js/scene3d.js`, `js/ui_views.js`, `js/parts_showcase3d.js`, `js/wired_model3d.js`, `js/tss_pip3d.js`
 - Backend & DB: `server/rail_save_server.py`, `reports/octopus_history.db`
 - Offline 3D Vendors: `vendor/three.min.js`, `vendor/OrbitControls.js`
 - ESP32 Reference Firmware (not connected): `esp32_firmware/rail_save_ai.ino`

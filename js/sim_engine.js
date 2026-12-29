@@ -290,9 +290,35 @@
     setEmergency(active) {
       this.emergencyActive = Boolean(active);
       if (this.emergencyActive) {
-        this.trains.forEach(t => { t.status = 'STOPPED'; t.actualSpeedKmh = 0; t.signalAspect = 'RED'; t.holdReason = 'Emergency Safe-State'; });
+        this.trains.forEach(t => {
+          const wasActive = t.status !== 'STOPPED' || t.actualSpeedKmh > 0;
+          t.eStopVisible = wasActive;
+          t.eStopDecelRate = wasActive ? (t.actualSpeedKmh / 5.0) : 0;
+          t.status = 'STOPPED';
+          t.signalAspect = 'RED';
+          t.holdReason = (wasActive && t.actualSpeedKmh > 0) ? 'Emergency Braking (5s Momentum)' : 'Emergency Safe-State';
+        });
+        Object.values(this.zones).forEach(z => {
+          z.status = 'SAFE_OFF';
+          z.energizeFactor = 0;
+          z.voltageV = 0;
+          z.currentA = 0;
+          z.powerKw = 0;
+          z.alert = 'STATION IS OFF';
+          z.permission = 'LOCKED_ESTOP';
+        });
+        this.liveTotalKw = 0;
+      } else {
+        this.trains.forEach(t => {
+          if (t.eStopVisible) {
+            t.status = 'RUNNING';
+            t.eStopVisible = false;
+          }
+          t.eStopDecelRate = 0;
+          if (t.holdReason && t.holdReason.startsWith('Emergency')) t.holdReason = '';
+        });
       }
-      this.logEvent('EMERGENCY', 'ALL', this.emergencyActive ? 'EMERGENCY SAFE-STATE TRIGGERED.' : 'Emergency cleared.', this.emergencyActive ? 'ALERT' : 'INFO');
+      this.logEvent('EMERGENCY', 'ALL', this.emergencyActive ? 'EMERGENCY SAFE-STATE TRIGGERED (5s momentum stop).' : 'Emergency cleared.', this.emergencyActive ? 'ALERT' : 'INFO');
     }
 
     connectHardwareWebSocket(url) {
@@ -584,15 +610,27 @@
 
       this.trains.forEach(t => {
         const tbl = this.routeTables[t.routeId];
-        const targetKmh = (t.status === 'RUNNING' && !this.emergencyActive) ? t.speedKmh * (speedFactors[t.id] ?? 1) : 0;
-        const rate = targetKmh < t.actualSpeedKmh ? 95 : 42; // Responsive braking, smooth acceleration!
-        if (t.actualSpeedKmh < targetKmh) t.actualSpeedKmh = Math.min(targetKmh, t.actualSpeedKmh + rate * dtSec);
-        else if (t.actualSpeedKmh > targetKmh) t.actualSpeedKmh = Math.max(targetKmh, t.actualSpeedKmh - rate * dtSec);
+        if (this.emergencyActive && t.eStopVisible) {
+          // Exact 5-second momentum coast-down after emergency power cutoff
+          const decel = t.eStopDecelRate > 0 ? t.eStopDecelRate : (t.actualSpeedKmh / 5.0);
+          if (t.actualSpeedKmh > 0) {
+            t.actualSpeedKmh = Math.max(0, t.actualSpeedKmh - decel * dtSec);
+            if (t.actualSpeedKmh <= 0.01) {
+              t.actualSpeedKmh = 0;
+              t.holdReason = 'Emergency Safe-State';
+            }
+          }
+        } else {
+          const targetKmh = (t.status === 'RUNNING' && !this.emergencyActive) ? t.speedKmh * (speedFactors[t.id] ?? 1) : 0;
+          const rate = targetKmh < t.actualSpeedKmh ? 95 : 42; // Responsive braking, smooth acceleration!
+          if (t.actualSpeedKmh < targetKmh) t.actualSpeedKmh = Math.min(targetKmh, t.actualSpeedKmh + rate * dtSec);
+          else if (t.actualSpeedKmh > targetKmh) t.actualSpeedKmh = Math.max(targetKmh, t.actualSpeedKmh - rate * dtSec);
 
-        // If RED signal hard-stop, snap near-zero to 0 so trains halt crisply behind signals
-        if (targetKmh === 0 && t.actualSpeedKmh < 1.5) t.actualSpeedKmh = 0;
+          // If RED signal hard-stop, snap near-zero to 0 so trains halt crisply behind signals
+          if (targetKmh === 0 && t.actualSpeedKmh < 1.5) t.actualSpeedKmh = 0;
+        }
 
-        if (t.actualSpeedKmh > 0 && !this.emergencyActive) {
+        if (t.actualSpeedKmh > 0) {
           t.leadDist = wrapDist(tbl, t.leadDist + (t.actualSpeedKmh / 3.4) * dtSec * t.direction);
         }
         t.carPoses = this.carOffsets.map(off => computeCarPose(tbl, t.leadDist + (t.direction < 0 ? -off : off), 2.35, t.direction < 0));
@@ -601,7 +639,7 @@
         const nz = mapPointToZone(nxtPt.x, nxtPt.z, t.routeId);
         t.upcomingZone = nz !== t.currentZone ? nz : t.currentZone;
 
-        if (t.status !== 'STOPPED') {
+        if (t.status !== 'STOPPED' || t.eStopVisible) {
           t.carPoses.forEach(cp => {
             occMap[mapPointToZone(cp.fx, cp.fz, t.routeId)].add(t.id);
             occMap[mapPointToZone(cp.rx, cp.rz, t.routeId)].add(t.id);
@@ -634,12 +672,12 @@
         if (this.manualZoneCmd[meta.id] === 'ACTIVE') target = 'ACTIVE';
         if (this.manualZoneCmd[meta.id] === 'STANDBY' && !z.occupied && !z.approaching) target = 'STANDBY';
         if (this.sensorFault || this.commFailure) target = 'ACTIVE';
-        if (this.emergencyActive && !z.occupied) target = 'SAFE_OFF';
-        if (z.faultInjected) target = 'FAULT';
+        if (this.emergencyActive) target = 'SAFE_OFF';
+        if (z.faultInjected && !this.emergencyActive) target = 'FAULT';
 
         z.status = target;
         if (target === 'FAULT') { z.alert = 'TRACTION_FAULT'; z.permission = 'TRIPPED'; }
-        else if (target === 'SAFE_OFF') { z.alert = 'EMERGENCY_SAFE'; z.permission = 'LOCKED_ESTOP'; }
+        else if (target === 'SAFE_OFF') { z.alert = 'STATION IS OFF'; z.permission = 'LOCKED_ESTOP'; }
         else if (this.commFailure) { z.alert = 'COMM_LOSS (Fail-Safe ON)'; z.permission = 'FAIL_SAFE'; }
         else if (this.sensorFault) { z.alert = 'SENSOR_FAULT (Fail-Safe ON)'; z.permission = 'FAIL_SAFE'; }
         else if (z.sharedHold) { z.alert = 'SHARED_2TRAIN_HOLD'; z.permission = 'LOCKED_SHARED'; }
@@ -652,7 +690,8 @@
           this.logEvent('ZONE_STATE', z.id, `${z.shortLabel}: ${prev} → ${z.status}.`, z.status === 'FAULT' ? 'ALERT' : 'INFO');
         }
 
-        z.energizeFactor += ((z.status === 'ACTIVE' ? 1 : 0) - z.energizeFactor) * Math.min(1, dtSec * 4.5);
+        if (this.emergencyActive) z.energizeFactor = 0;
+        else z.energizeFactor += ((z.status === 'ACTIVE' ? 1 : 0) - z.energizeFactor) * Math.min(1, dtSec * 4.5);
 
         const activeTrainPower = z.occupied && meta.id !== 'YARD' ? meta.tractionKw * 0.25 : 0;
         const baseTargetKw = activeTrainPower + meta.baseIdleKw * this.idleLossScale;

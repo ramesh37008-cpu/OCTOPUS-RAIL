@@ -11,6 +11,7 @@
       this.cb = callbacks || {};
       this.isDay = false;
       this.showConnections = false;
+      this.showWires = false;
       this.showLabels = true;
       this.autoOrbit = false;
       this.camPreset = 'corridor';
@@ -20,6 +21,11 @@
       this.zoneVisuals = {};
       this.signalLights = [];
       this.flowParticles = [];
+      this.hwWiresGroup = new THREE.Group();
+      this.hwWiresGroup.visible = false;
+      this.hwZoneWires = [];
+      this.hwBackbonePulses = [];
+      this.hwTrainLines = [];
       this.pickables = [];
       this.trainSets = {};
       this.streetLamps = [];
@@ -39,6 +45,7 @@
       this.buildAllTrains();
       this.buildParkedYardTrain();
       this.buildConnectionFlows();
+      this.buildHardwareWorkflowWires();
       this.bindPicking();
 
       this.lastFrame = performance.now();
@@ -541,6 +548,71 @@
       });
     }
 
+    buildHardwareWorkflowWires() {
+      // Complete hardware-to-train closed-loop wire overlay toggled by "Wires" button
+      this.scene.add(this.hwWiresGroup);
+      const tssHub = new THREE.Vector3(-58, 5.6, 2.0);
+      const txPt = new THREE.Vector3(-49, 4.8, -7.5);
+      const towerPt = new THREE.Vector3(50, 9.8, -4.5);
+
+      const addBackbone = (pts, color, radius, speed = 0.28, reverse = false) => {
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 });
+        this.hwWiresGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 6, false), mat));
+        for (let i = 0; i < 3; i++) {
+          const dot = new THREE.Mesh(
+            new THREE.SphereGeometry(radius * 2.2, 8, 8),
+            new THREE.MeshBasicMaterial({ color })
+          );
+          this.hwWiresGroup.add(dot);
+          this.hwBackbonePulses.push({ curve, dot, t: i / 3, speed, reverse });
+        }
+      };
+
+      // 1) 132kV Grid -> Traction Transformer (amber power in)
+      addBackbone([[-47, 19.5, 4.0], [-48, 12.5, -2.0], [-49, 4.8, -7.5]], 0xfbbf24, 0.26, 0.34);
+      // 2) Transformer VT/CT -> TSS Hardware Building (cyan metering)
+      addBackbone([[-49, 4.6, -7.5], [-54, 6.2, -2.8], [-58, 5.6, 2.0]], 0x38bdf8, 0.22, 0.36);
+      // 3) TSS Hardware <-> Control Tower SCADA fiber link (purple control/telemetry)
+      addBackbone([[-58, 5.6, 2.0], [-20, 14.5, -8.0], [18, 14.5, -8.0], [50, 9.8, -4.5]], 0xa855f7, 0.24, 0.28);
+      // 4) Station & Turnout Axle-Counter Sensing Return -> TSS / Tower (sky-blue occupancy)
+      addBackbone([[0, 2.8, ST_Z], [-28, 7.5, 11.0], [-58, 5.2, 2.0]], 0x0ea5e9, 0.18, 0.3);
+      addBackbone([[-70, 2.0, R_IN], [-66, 6.0, 19.0], [-58, 5.2, 2.0]], 0x0ea5e9, 0.18, 0.32);
+      addBackbone([[70, 2.0, R_IN], [62, 7.5, 15.0], [50, 9.5, -4.5]], 0x0ea5e9, 0.18, 0.32);
+
+      // 5) 16 Live Zone Feeder Wires: TSS Hardware -> Every Track Zone Overhead Line
+      DATA.sections.forEach(s => {
+        const seg = DATA.trackSegments.find(sg => sg.zone === s.id);
+        if (!seg || !seg.pts.length) return;
+        const midPt = seg.pts[Math.floor(seg.pts.length / 2)];
+        const dest = new THREE.Vector3(midPt[0], 7.0, midPt[1]);
+        const isDirectTss = s.feeder && s.feeder.startsWith('TSS');
+        const start = isDirectTss ? tssHub : txPt;
+        const dist = start.distanceTo(dest);
+        const archY = Math.min(26, 9.5 + dist * 0.11);
+        const mid = new THREE.Vector3((start.x + dest.x) * 0.5, archY, (start.z + dest.z) * 0.5);
+        const curve = new THREE.CatmullRomCurve3([start.clone(), mid, dest]);
+        const mat = new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.72 });
+        this.hwWiresGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, isDirectTss ? 0.2 : 0.16, 6, false), mat));
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.46, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+        );
+        this.hwWiresGroup.add(dot);
+        this.hwZoneWires.push({ zoneId: s.id, curve, mat, dot, t: Math.random() });
+      });
+
+      // 6) Live dynamic sensing/link lines from each running train directly to TSS hardware
+      ['TR-01', 'TR-02', 'TR-03', 'TR-04'].forEach(tid => {
+        const geo = new THREE.BufferGeometry().setFromPoints([tssHub.clone(), tssHub.clone()]);
+        const mat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8 });
+        const line = new THREE.Line(geo, mat);
+        line.visible = false;
+        this.hwWiresGroup.add(line);
+        this.hwTrainLines.push({ tid, line, geo, mat, tssHub });
+      });
+    }
+
     bindPicking() {
       const dom = this.renderer.domElement;
       dom.addEventListener('pointerdown', e => { this.downPos = { x: e.clientX, y: e.clientY }; });
@@ -603,7 +675,7 @@
       this.sim.trains.forEach(t => {
         const set = this.trainSets[t.id];
         if (!set) return;
-        const vis = t.status !== 'STOPPED';
+        const vis = t.status !== 'STOPPED' || Boolean(t.eStopVisible);
         set.cars.forEach(c => { c.visible = vis; });
         set.gangways.forEach(gw => { gw.visible = vis; });
         if (vis) {
@@ -617,7 +689,7 @@
             set.gangways[i].position.set((a.x + b.x) / 2, 2.1, (a.z + b.z) / 2);
             set.gangways[i].rotation.y = Math.atan2(-(a.z - b.z), a.x - b.x);
           }
-          if (t.actualSpeedKmh > 0 && !this.sim.emergencyActive) {
+          if (t.actualSpeedKmh > 0) {
             const rd = (t.actualSpeedKmh / 36) * dtSec * t.direction;
             set.wheels.forEach(wh => { wh.rotation.y -= rd * 3.0; });
           }
@@ -672,7 +744,7 @@
             wire.material.emissiveIntensity = f * (idx % 2 === 0 ? 1.85 : 1.15);
           }
         });
-        vis.beacons.forEach(b => b.material.color.setHex(isFault ? 0xef4444 : (z.sharedHold ? 0x22d3ee : (f > 0.45 ? 0xfbbf24 : 0x1e293b))));
+        vis.beacons.forEach(b => b.material.color.setHex(this.sim.emergencyActive ? 0x1e293b : (isFault ? 0xef4444 : (z.sharedHold ? 0x22d3ee : (f > 0.45 ? 0xfbbf24 : 0x1e293b)))));
         vis.lights.forEach(l => { l.color.setHex(z.sharedHold ? 0x22d3ee : 0xfef08a); l.intensity = this.isDay ? f * 0.4 : f * 1.45; });
         vis.pulses.forEach(pl => {
           pl.mesh.visible = !isFault && f > 0.5;
@@ -688,9 +760,51 @@
 
       this.flowParticles.forEach(fp => {
         fp.tube.visible = this.showConnections;
-        fp.dot.visible = this.showConnections;
-        if (this.showConnections) { fp.t = (fp.t + dtSec * 0.25) % 1; fp.dot.position.copy(fp.curve.getPointAt(fp.t)); }
+        fp.dot.visible = this.showConnections && !this.sim.emergencyActive;
+        if (fp.dot.visible) { fp.t = (fp.t + dtSec * 0.25) % 1; fp.dot.position.copy(fp.curve.getPointAt(fp.t)); }
       });
+
+      // Hardware-to-train workflow wires ("Wires" button)
+      this.hwWiresGroup.visible = this.showWires;
+      if (this.showWires) {
+        this.hwBackbonePulses.forEach(bp => {
+          bp.dot.visible = !this.sim.emergencyActive;
+          if (bp.dot.visible) {
+            bp.t = (bp.t + dtSec * bp.speed) % 1;
+            const u = bp.reverse ? (1 - bp.t) : bp.t;
+            bp.dot.position.copy(bp.curve.getPointAt(u));
+          }
+        });
+        this.hwZoneWires.forEach(zw => {
+          const z = this.sim.zones[zw.zoneId];
+          if (!z) return;
+          const isFault = z.status === 'FAULT';
+          const isEStop = z.status === 'SAFE_OFF';
+          const isOn = z.status === 'ACTIVE';
+          const col = isFault ? 0xef4444 : (isEStop ? 0x7f1d1d : (z.sharedHold ? 0x22d3ee : (isOn ? 0x22c55e : 0x475569)));
+          zw.mat.color.setHex(col);
+          zw.mat.opacity = (isOn || isFault) ? 0.9 : 0.35;
+          zw.dot.visible = isOn && !isFault && !isEStop;
+          if (zw.dot.visible) {
+            zw.dot.material.color.setHex(z.sharedHold ? 0x67e8f9 : 0x86efac);
+            zw.t = (zw.t + dtSec * 0.42) % 1;
+            zw.dot.position.copy(zw.curve.getPointAt(zw.t));
+          }
+        });
+        this.hwTrainLines.forEach(tl => {
+          const tr = this.sim.getTrain(tl.tid);
+          const show = tr && tr.status === 'RUNNING' && tr.carPoses && tr.carPoses[0];
+          tl.line.visible = Boolean(show);
+          if (show) {
+            const p = tr.carPoses[0];
+            const pos = tl.geo.attributes.position;
+            pos.setXYZ(0, tl.tssHub.x, tl.tssHub.y, tl.tssHub.z);
+            pos.setXYZ(1, p.x, 4.4, p.z);
+            pos.needsUpdate = true;
+            tl.mat.color.setHex(this.sim.emergencyActive ? 0xef4444 : 0x22d3ee);
+          }
+        });
+      }
 
       if (this.autoOrbit && this.camPreset !== 'follow') {
         const radius = 178;

@@ -400,7 +400,7 @@
     };
   }
 
-  function renderHardware(el) {
+  function renderHardware(el, onOpenParts3D) {
     let filter = 'all';
     let selectedId = DATA.hardware[0].id;
     el.innerHTML = `
@@ -413,6 +413,7 @@
           <button class="btn btn-sm" data-hf="sensing">Sensing &amp; Metering</button>
           <button class="btn btn-sm" data-hf="control">Compute &amp; OCTOPUS Software</button>
           <button class="btn btn-sm" data-hf="switching">ON/OFF Switching &amp; Safety</button>
+          <button class="btn btn-sm btn-green" id="btn-open-parts3d" style="margin-left:auto;">Open 3D Parts Gallery (All 20 Floating) →</button>
         </div>
         <div class="grid-2">
           <div class="card">
@@ -496,6 +497,8 @@
     }));
     drawList();
     show(DATA.hardware[0]);
+    const pBtn = el.querySelector('#btn-open-parts3d');
+    if (pBtn && onOpenParts3D) pBtn.addEventListener('click', onOpenParts3D);
   }
 
   function renderSoftware(el) {

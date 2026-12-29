@@ -51,3 +51,10 @@ Then open `http://localhost:8080` in your browser.
 | Status LED / Buzzer | `2 / 15` | Fault blink + RFID scan chirp |
 
 > **Safety Notice:** The hardware prototype is strictly for **12 V DC low-voltage demonstration**. Never connect Arduino/ESP32 or hobby relays to real 25 kV AC railway equipment.
+
+## Current Web App Views (13 Tabs, 100% Offline)
+- **Tabs 1–11:** Overview, **3D Railway** (16 zones, `Wires` workflow overlay, corner **TSS-01 Live Hardware PiP**, 5-second momentum E-Stop with instant power cutoff & `STATION IS OFF` status, resume on release), 7-Stage ON/OFF Workflow, Train Control, Electrical Zones, Energy Monitoring, Hardware Architecture, Software Architecture, Simulation Lab (`TEST 01–09`), Test Reports (SQLite + CSV/JSON), and Settings.
+- **Tab 12 (`#parts` — 3D Parts Gallery):** All 20 project components (9 safe 12 V bench + 11 proposed 25 kV railway) floating individually in 360° with name labels underneath and click-to-inspect popovers.
+- **Tab 13 (`#wired` — Live Wired 3D):** Fully wired 12 V DC bench model with color-coded animated cables, `Trace Wire` circuit highlighter, live OLED readout, Express/Freight RFID toggle, Fault Fail-Safe, NC E-Stop (5-second momentum coast), `Detach Mode` / `Explode View`, camera presets, and `Guided 5-Step Tour`.
+- **Server Caching:** `server/rail_save_server.py` sends `Cache-Control: no-store` so local edits appear immediately on refresh.
+- **Documentation Note:** Exact vendor part numbers, datasheets, and formal CAD schematics are intentionally marked *Not specified* until physical lab procurement begins.

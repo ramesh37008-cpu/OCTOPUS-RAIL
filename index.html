@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OCTOPUS RAIL — Interactive 3D Railway Operations Control Centre</title>
-  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=15" />
 </head>
 <body>
   <!-- Sidebar: 10 Main Navigation Pages -->
@@ -14,17 +14,19 @@
       <div>Railway Operations Control Centre · Digital Twin Prototype</div>
     </div>
     <nav class="side-nav" id="side-nav">
-      <button class="nav-item" data-view="overview">1. <span class="nav-txt">Overview</span></button>
-      <button class="nav-item active" data-view="railway">2. <span class="nav-txt">3D Railway</span></button>
-      <button class="nav-item" data-view="workflow">3. <span class="nav-txt">ON/OFF Workflow</span></button>
-      <button class="nav-item" data-view="trains">4. <span class="nav-txt">Train Control</span></button>
-      <button class="nav-item" data-view="zones">5. <span class="nav-txt">Electrical Zones</span></button>
-      <button class="nav-item" data-view="energy">6. <span class="nav-txt">Energy Monitoring</span></button>
-      <button class="nav-item" data-view="hardware">7. <span class="nav-txt">Hardware Architecture</span></button>
-      <button class="nav-item" data-view="software">8. <span class="nav-txt">Software Architecture</span></button>
-      <button class="nav-item" data-view="lab">9. <span class="nav-txt">Simulation Laboratory</span></button>
-      <button class="nav-item" data-view="reports">10. <span class="nav-txt">Test Reports</span></button>
-      <button class="nav-item" data-view="settings">11. <span class="nav-txt">Settings</span></button>
+      <button class="nav-item" data-view="overview" title="1. Overview">1. <span class="nav-txt">Overview</span></button>
+      <button class="nav-item active" data-view="railway" title="2. 3D Railway Digital Twin">2. <span class="nav-txt">3D Railway</span></button>
+      <button class="nav-item" data-view="workflow" title="3. ON/OFF Workflow">3. <span class="nav-txt">ON/OFF Workflow</span></button>
+      <button class="nav-item" data-view="trains" title="4. Train Control">4. <span class="nav-txt">Train Control</span></button>
+      <button class="nav-item" data-view="zones" title="5. Electrical Zones">5. <span class="nav-txt">Electrical Zones</span></button>
+      <button class="nav-item" data-view="energy" title="6. Energy Monitoring">6. <span class="nav-txt">Energy Monitoring</span></button>
+      <button class="nav-item" data-view="hardware" title="7. Hardware Architecture">7. <span class="nav-txt">Hardware Architecture</span></button>
+      <button class="nav-item" data-view="software" title="8. Software Architecture">8. <span class="nav-txt">Software Architecture</span></button>
+      <button class="nav-item" data-view="lab" title="9. Simulation Laboratory">9. <span class="nav-txt">Simulation Laboratory</span></button>
+      <button class="nav-item" data-view="reports" title="10. Test Reports">10. <span class="nav-txt">Test Reports</span></button>
+      <button class="nav-item" data-view="settings" title="11. Settings">11. <span class="nav-txt">Settings</span></button>
+      <button class="nav-item" data-view="parts" title="12. 3D Parts Gallery (20 Floating Parts)">12. <span class="nav-txt">3D Parts Gallery</span></button>
+      <button class="nav-item" data-view="wired" title="13. Live Wired 3D Hardware Model">13. <span class="nav-txt">Live Wired 3D</span></button>
     </nav>
     <div class="side-footer">
       <button class="btn btn-blue" id="btn-judge-demo">JUDGE DEMO</button>
@@ -96,6 +98,7 @@
             <button class="btn btn-sm" id="btn-follow-cam">Follow</button>
             <button class="btn btn-sm" id="btn-auto-orbit">Auto-Orbit</button>
             <button class="btn btn-sm active" id="btn-labels">Labels</button>
+            <button class="btn btn-sm" id="btn-wires">Wires</button>
             <button class="btn btn-sm" id="btn-conns">Connections</button>
             <button class="btn btn-sm active" id="btn-yard">Yard: ON</button>
             <button class="btn btn-sm" id="btn-daynight">Day/Night</button>
@@ -129,6 +132,24 @@
           </div>
 
           <div class="toast" id="r3d-toast"></div>
+
+          <!-- Corner TSS Hardware Prototype (linked live to main 3D Railway trains, no mini train) -->
+          <div class="tss-pip" id="tss-pip">
+            <div class="tss-pip-hdr">
+              <span>TSS-01 LIVE HARDWARE (LINKED TO 3D TRAINS)</span>
+              <button class="btn btn-sm" id="tss-pip-close" title="Close TSS Hardware Panel">&times;</button>
+            </div>
+            <div id="scene3d-tss-pip"></div>
+            <div class="tss-pip-info" id="tss-pip-info">
+              <span id="tss-pip-info-txt" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+              <button class="btn btn-sm" id="tss-pip-info-close" style="padding:1px 5px; font-size:9px;">&times;</button>
+            </div>
+            <div class="tss-pip-ftr">
+              <span>Click VCB, Meter, PLC, XFMR, Relay, or E-Stop · Drag to orbit</span>
+              <span style="color:#fde047;">CB-101/106/201/206</span>
+            </div>
+          </div>
+
           <div style="position:absolute; bottom:8px; left:10px; right:10px; background:rgba(6,11,20,0.86); border:1px solid #253552; border-radius:4px; padding:5px 10px; font-size:10.5px; color:#cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; user-select:none;">
             <span><strong style="color:#4ade80">● GREEN / AMBER WIRE:</strong> Active Zone Powered (Under/Ahead of Train) &nbsp;|&nbsp; <strong style="color:#94a3b8">● DARK WIRE:</strong> Standby / OFF (Saving Idle Loss) &nbsp;|&nbsp; <strong style="color:#f87171">▮ RED DIVIDER:</strong> Neutral Section Gap</span>
             <span style="color:#93c5fd">228m × 88m Expanded Layout · 10m Track Gap · Click any Zone Badge or Building to Explain</span>
@@ -146,20 +167,147 @@
       <section class="view-pane" id="view-lab"></section>
       <section class="view-pane" id="view-reports"></section>
       <section class="view-pane" id="view-settings"></section>
+
+      <!-- 12. Interactive 3D Floating Hardware Parts Gallery -->
+      <section class="view-pane" id="view-parts">
+        <div class="r3d-toolbar">
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm active" data-pf="all">All Components (20)</button>
+            <button class="btn btn-sm" data-pf="EXISTING">12V Bench Kit (9)</button>
+            <button class="btn btn-sm" data-pf="PROPOSED">25kV Real-World (11)</button>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm active" id="btn-parts-spin">Auto-Spin 360°</button>
+            <button class="btn btn-sm" id="btn-parts-orbit">Orbit Camera</button>
+            <button class="btn btn-sm btn-blue" id="btn-parts-reset">Show All / Reset View</button>
+            <button class="btn btn-sm btn-green" id="btn-parts-to-wired">Build Wired 3D Model →</button>
+          </div>
+        </div>
+        <div class="r3d-wrap">
+          <div id="scene3d-parts"></div>
+          <div id="parts-labels-layer"></div>
+          <div class="parts-popover" id="parts-pop">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:7px;">
+              <strong id="parts-pop-title" style="color:#93c5fd; font-size:12.5px;">Component</strong>
+              <button class="btn btn-sm" id="parts-pop-close">&times;</button>
+            </div>
+            <div id="parts-pop-body" style="font-size:11.3px; color:#cbd5e1; line-height:1.48;"></div>
+            <div style="margin-top:9px; display:flex; gap:6px;">
+              <button class="btn btn-sm btn-blue" id="parts-pop-all" style="width:100%;">← Back to All 20 Components</button>
+            </div>
+          </div>
+          <div style="position:absolute; bottom:8px; left:10px; right:10px; background:rgba(6,11,20,0.86); border:1px solid #253552; border-radius:4px; padding:5px 10px; font-size:10.5px; color:#cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; user-select:none;">
+            <span><strong style="color:#4ade80">● GREEN RING:</strong> 12V Bench Prototype (9 parts) &nbsp;|&nbsp; <strong style="color:#60a5fa">● BLUE RING:</strong> Proposed 25kV Railway Stack (11 parts)</span>
+            <span style="color:#93c5fd">Drag to Rotate 360° (All Directions) · Scroll to Zoom · Click Any Part or Name to Inspect Close-Up</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13. Live Wired 3D Working Hardware Model -->
+      <section class="view-pane" id="view-wired">
+        <div class="r3d-toolbar">
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm btn-green active" id="wm-play">Running</button>
+            <button class="btn btn-sm active" id="wm-exp" title="Even UID RFID tag: 2-zone look-ahead">Express (2Z)</button>
+            <button class="btn btn-sm" id="wm-frt" title="Odd UID RFID tag: 1-zone look-ahead">Freight (1Z)</button>
+            <button class="btn btn-sm btn-yellow" id="wm-fault">Fault Sw</button>
+            <button class="btn btn-sm btn-red" id="wm-estop">E-Stop (0V)</button>
+            <button class="btn btn-sm btn-blue" id="wm-tour-btn">Guided 5-Step Tour</button>
+            <button class="btn btn-sm" id="wm-detach-mode" title="Click any part in 3D to pull it off its socket">Detach Mode</button>
+            <button class="btn btn-sm" id="wm-explode" title="Lift all modules off their brass sockets">Explode View</button>
+            <button class="btn btn-sm btn-green" id="wm-attach-all" style="display:none;">Re-Attach All</button>
+            <span style="display:inline-flex; align-items:center; gap:5px; font-size:11px; margin-left:2px;">
+              Speed <input type="range" id="wm-speed" min="1.2" max="6.5" step="0.2" value="3.2" style="width:68px"/>
+            </span>
+          </div>
+          <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-sm active" data-wcam="overview">Overview</button>
+            <button class="btn btn-sm" data-wcam="track">Track</button>
+            <button class="btn btn-sm" data-wcam="power">XFMR</button>
+            <button class="btn btn-sm" data-wcam="esp">Relay+Meter</button>
+            <button class="btn btn-sm" data-wcam="relay">VCB+PLC</button>
+            <button class="btn btn-sm" data-wcam="top">Top</button>
+            <button class="btn btn-sm" data-wcam="follow">Follow</button>
+            <span style="width:1px; height:16px; background:var(--border); margin:0 2px;"></span>
+            <button class="btn btn-sm active" id="wm-wires">Wires</button>
+            <button class="btn btn-sm active" id="wm-labels">Labels</button>
+            <button class="btn btn-sm" id="wm-orbit">Orbit</button>
+            <button class="btn btn-sm btn-blue" id="wm-reset">Reset</button>
+          </div>
+        </div>
+        <div class="r3d-wrap">
+          <div id="scene3d-wired"></div>
+          <div id="wired-labels-layer"></div>
+          <div class="wm-hud">
+            <div style="font-size:11px; font-weight:700; color:#93c5fd; margin-bottom:4px;">LIVE 12V BENCH TELEMETRY</div>
+            <div style="font-size:11px; color:#cbd5e1;">Active Zones: <strong id="wm-act" style="color:#4ade80;">2 / 4</strong></div>
+            <div style="font-size:11px; color:#cbd5e1;">Power: <strong id="wm-pw" style="color:#fde047;">0.0 W</strong> <span style="color:#64748b;">(base <span id="wm-base">0.0</span>W)</span></div>
+            <div style="font-size:11px; color:#cbd5e1;">Idle Saved: <strong id="wm-sav" style="color:#4ade80;">0%</strong></div>
+            <div style="font-size:11px; color:#cbd5e1;">Safety: <strong id="wm-safe" style="color:#4ade80;">AUTO ACTIVE</strong></div>
+            <div class="wm-zstrip" id="wm-zstrip">
+              <div class="wm-zpill" id="wm-zp-0">Z1</div>
+              <div class="wm-zpill" id="wm-zp-1">Z2</div>
+              <div class="wm-zpill" id="wm-zp-2">Z3</div>
+              <div class="wm-zpill" id="wm-zp-3">Z4</div>
+            </div>
+          </div>
+          <div class="parts-popover" id="wm-pop">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:7px;">
+              <strong id="wm-pop-title" style="color:#93c5fd; font-size:12.5px;">Hardware</strong>
+              <button class="btn btn-sm" id="wm-pop-close">&times;</button>
+            </div>
+            <div id="wm-pop-body" style="font-size:11.3px; color:#cbd5e1; line-height:1.48;"></div>
+            <div style="margin-top:9px; display:flex; gap:6px;">
+              <button class="btn btn-sm btn-green" id="wm-pop-reattach" style="width:100%; display:none;">⬇ Re-Attach Part to Board</button>
+            </div>
+          </div>
+          <div class="wm-tour" id="wm-tour-bar">
+            <div style="min-width:0;">
+              <div id="wm-tour-title" style="font-size:12px; font-weight:800; color:#fde047;"></div>
+              <div id="wm-tour-desc" style="font-size:11px; color:#e2e8f0; margin-top:2px; line-height:1.35;"></div>
+            </div>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button class="btn btn-sm" id="wm-tour-prev">Prev</button>
+              <button class="btn btn-sm btn-green" id="wm-tour-next">Next</button>
+              <button class="btn btn-sm btn-yellow" id="wm-tour-exit">Exit</button>
+            </div>
+          </div>
+          <div class="toast" id="wm-toast"></div>
+          <div style="position:absolute; bottom:8px; left:10px; right:10px; background:rgba(6,11,20,0.9); border:1px solid #253552; border-radius:4px; padding:5px 10px; font-size:10.5px; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; user-select:none;">
+            <span style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+              <span style="color:#94a3b8; font-weight:700; margin-right:2px;">Trace Wire:</span>
+              <span class="wm-chip active" data-trace="all">All</span>
+              <span class="wm-chip" data-trace="power12" style="color:#f59e0b;">▬ Copper Busbar</span>
+              <span class="wm-chip" data-trace="ctrl" style="color:#f87171;">▬ E-Stop Interlock</span>
+              <span class="wm-chip" data-trace="i2c" style="color:#22d3ee;">▬ Meter/PLC Link</span>
+              <span class="wm-chip" data-trace="spi" style="color:#c084fc;">▬ RFID Fiber</span>
+              <span class="wm-chip" data-trace="hall" style="color:#38bdf8;">▬ Sensors B0–B3</span>
+              <span class="wm-chip" data-trace="zoneWires" style="color:#4ade80;">▬ VCB Feeders Z1–Z4</span>
+            </span>
+            <span style="color:#93c5fd">Click Any Part/Label to Detach &amp; Inspect 360° · Click Glowing Socket or "Re-Attach" to Snap Back</span>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
   <script src="js/octopus_data.js?v=9"></script>
-  <script src="js/sim_engine.js?v=9"></script>
-  <script src="js/scene3d.js?v=9"></script>
-  <script src="js/ui_views.js?v=9"></script>
+  <script src="js/sim_engine.js?v=12"></script>
+  <script src="js/scene3d.js?v=12"></script>
+  <script src="js/ui_views.js?v=10"></script>
+  <script src="js/parts_showcase3d.js?v=2"></script>
+  <script src="js/wired_model3d.js?v=8"></script>
+  <script src="js/tss_pip3d.js?v=4"></script>
   <script>
     (function () {
       const DATA = window.OCTOPUS_DATA;
       const sim = new window.OctopusSimEngine();
       let scene3d = null;
+      let parts3d = null;
+      let wired3d = null;
+      let tssPip3d = null;
       let activeView = 'railway';
       const updaters = {};
 
@@ -174,7 +322,9 @@
         software: 'Software Architecture Stack',
         lab: 'Simulation Laboratory (TEST 01–09)',
         reports: 'Test Reports & Event Audit Log',
-        settings: 'Settings & Live Hardware Adapter'
+        settings: 'Settings & Live Hardware Adapter',
+        parts: '3D Floating Hardware Parts Gallery (All 20 Components)',
+        wired: 'Live Wired 3D — Industrial TSS-01 Traction Substation'
       };
 
       function showToast(msg, ok = false) {
@@ -191,6 +341,123 @@
         document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'view-' + viewId));
         document.getElementById('top-view-title').textContent = titles[viewId] || viewId;
         if (viewId === 'railway' && scene3d) requestAnimationFrame(() => scene3d.onResize());
+        if (viewId === 'parts') {
+          if (!parts3d && window.OctopusPartsShowcase3D) {
+            parts3d = new window.OctopusPartsShowcase3D(
+              document.getElementById('scene3d-parts'),
+              document.getElementById('parts-labels-layer'),
+              {
+                onOrbitStop: () => document.getElementById('btn-parts-orbit').classList.remove('active'),
+                onSelect: (meta) => {
+                  const pop = document.getElementById('parts-pop');
+                  if (!meta) { pop.classList.remove('open'); return; }
+                  document.getElementById('parts-pop-title').textContent = meta.label;
+                  document.getElementById('parts-pop-body').innerHTML = `
+                    <div style="margin-bottom:5px;"><span class="pill ${meta.status === 'EXISTING' ? 'p-green' : 'p-blue'}">${meta.status}</span> <span style="color:#94a3b8; font-size:10.5px;">${meta.tier} · Qty ${meta.qty}</span></div>
+                    <div><strong>Rating:</strong> ${meta.rating}</div>
+                    <div><strong>Connections:</strong> ${meta.pinout}</div>
+                    <div style="margin-top:6px; color:#e2e8f0;"><strong>Role:</strong> ${meta.role}</div>
+                  `;
+                  pop.classList.add('open');
+                }
+              }
+            );
+          } else if (parts3d) {
+            requestAnimationFrame(() => parts3d.onResize());
+          }
+        }
+        if (viewId === 'wired') {
+          if (!wired3d && window.OctopusWiredModel3D) {
+            let lastWmUi = 0;
+            const wmToast = (msg) => {
+              const t = document.getElementById('wm-toast');
+              t.textContent = msg;
+              t.className = 'toast open' + (msg.includes('E-STOP') ? '' : ' ok');
+              clearTimeout(wmToast._t);
+              wmToast._t = setTimeout(() => t.classList.remove('open'), 3200);
+            };
+            const syncWmButtons = () => {
+              if (!wired3d) return;
+              const p = document.getElementById('wm-play');
+              p.textContent = wired3d.playing ? 'Running' : 'Paused';
+              p.classList.toggle('btn-green', wired3d.playing);
+              p.classList.toggle('active', wired3d.playing);
+              document.getElementById('wm-exp').classList.toggle('active', wired3d.trainClass === 'EXPRESS');
+              document.getElementById('wm-frt').classList.toggle('active', wired3d.trainClass === 'FREIGHT');
+              document.getElementById('wm-fault').classList.toggle('active', wired3d.faultMode);
+              document.getElementById('wm-estop').classList.toggle('active', wired3d.eStop);
+              document.getElementById('wm-detach-mode').classList.toggle('active', wired3d.pickDetachMode);
+              document.getElementById('wm-explode').classList.toggle('active', wired3d.exploded);
+              document.getElementById('wm-attach-all').style.display = (wired3d.exploded || wired3d.activeDetachedKey) ? '' : 'none';
+              document.querySelectorAll('[data-trace]').forEach(c => c.classList.toggle('active', c.dataset.trace === wired3d.traceCircuit));
+              document.querySelectorAll('[data-wcam]').forEach(c => c.classList.toggle('active', wired3d.followTrain && c.dataset.wcam === 'follow'));
+            };
+            wired3d = new window.OctopusWiredModel3D(
+              document.getElementById('scene3d-wired'),
+              document.getElementById('wired-labels-layer'),
+              {
+                onOrbitStop: () => document.getElementById('wm-orbit').classList.remove('active'),
+                onStatus: wmToast,
+                onControlsSync: syncWmButtons,
+                onInspect: (info) => {
+                  const pop = document.getElementById('wm-pop');
+                  const reBtn = document.getElementById('wm-pop-reattach');
+                  if (!info) { pop.classList.remove('open'); reBtn.style.display = 'none'; return; }
+                  document.getElementById('wm-pop-title').textContent = info.title;
+                  let extraBtns = '';
+                  if (info.modKey === 'safety') {
+                    extraBtns = `<div style="display:flex; gap:5px; margin-top:8px;"><button class="btn btn-sm btn-yellow" id="wmp-fault" style="flex:1;">${wired3d && wired3d.faultMode ? 'Clear Fault' : 'Sensor Fault'}</button><button class="btn btn-sm btn-red" id="wmp-estop" style="flex:1;">${wired3d && wired3d.eStop ? 'Release E-Stop' : 'Trip E-Stop (0V)'}</button></div>`;
+                  } else if (info.modKey === 'protection') {
+                    extraBtns = `<div style="display:flex; gap:5px; margin-top:8px;"><button class="btn btn-sm btn-yellow" id="wmp-fault" style="flex:1;">${wired3d && wired3d.faultMode ? 'Clear Fault' : 'Toggle Fault (ALL-ON)'}</button></div>`;
+                  } else if (info.modKey === 'rfid') {
+                    extraBtns = `<div style="display:flex; gap:5px; margin-top:8px;"><button class="btn btn-sm btn-blue" id="wmp-exp" style="flex:1;">Scan Express (2Z)</button><button class="btn btn-sm" id="wmp-frt" style="flex:1;">Scan Freight (1Z)</button></div>`;
+                  } else if (info.modKey === 'vcb') {
+                    extraBtns = `<div style="display:flex; gap:5px; margin-top:8px;"><button class="btn btn-sm btn-green" id="wmp-play" style="flex:1;">${wired3d && wired3d.playing ? 'Pause Train' : 'Run Train'}</button><button class="btn btn-sm" id="wmp-expl" style="flex:1;">Explode All</button></div>`;
+                  }
+                  document.getElementById('wm-pop-body').innerHTML = `
+                    ${info.isDetached && info.detachedNote ? `<div style="margin-bottom:6px; padding:4px 7px; border-radius:4px; background:rgba(56,189,248,0.14); border:1px solid #38bdf8; color:#bae6fd; font-size:10.5px;"><strong>DETACHED:</strong> ${info.detachedNote} <span style="color:#94a3b8;">(wires stay anchored on socket for clarity)</span></div>` : ''}
+                    <div><strong>Spec:</strong> ${info.spec}</div>
+                    <div><strong>Wiring:</strong> ${info.pins}</div>
+                    <div style="margin-top:6px; color:#e2e8f0;"><strong>Role:</strong> ${info.role}</div>
+                    ${extraBtns}
+                  `;
+                  const bind = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+                  bind('wmp-estop', () => { if (wired3d) { wired3d.toggleEStop(); document.getElementById('wmp-estop').textContent = wired3d.eStop ? 'Release E-Stop' : 'Trip E-Stop (0V)'; } });
+                  bind('wmp-fault', () => { if (wired3d) { wired3d.toggleFault(); document.getElementById('wmp-fault').textContent = wired3d.faultMode ? 'Clear Fault' : 'Toggle Fault'; } });
+                  bind('wmp-exp', () => { if (wired3d) { wired3d.setTrainClass('EXPRESS'); syncWmButtons(); } });
+                  bind('wmp-frt', () => { if (wired3d) { wired3d.setTrainClass('FREIGHT'); syncWmButtons(); } });
+                  bind('wmp-play', () => { if (wired3d) { wired3d.playing = !wired3d.playing; syncWmButtons(); document.getElementById('wmp-play').textContent = wired3d.playing ? 'Pause Train' : 'Run Train'; } });
+                  bind('wmp-expl', () => { if (wired3d) wired3d.toggleExplode(); });
+                  reBtn.style.display = info.isDetached ? '' : 'none';
+                  reBtn.dataset.modKey = info.modKey || '';
+                  pop.classList.add('open');
+                },
+                onTelemetry: (tel, zones, inst) => {
+                  const now = performance.now();
+                  if (now - lastWmUi < 180) return;
+                  lastWmUi = now;
+                  document.getElementById('wm-act').textContent = `${tel.activeCount} / 4`;
+                  document.getElementById('wm-pw').textContent = `${tel.totalW.toFixed(1)} W`;
+                  document.getElementById('wm-base').textContent = `${tel.baselineW.toFixed(1)}`;
+                  document.getElementById('wm-sav').textContent = `${tel.savedPct.toFixed(0)}%`;
+                  const sEl = document.getElementById('wm-safe');
+                  sEl.textContent = inst.eStop ? 'STATION IS OFF' : (inst.faultMode ? 'FAIL-SAFE ON' : 'AUTO ACTIVE');
+                  sEl.style.color = inst.eStop ? '#f87171' : (inst.faultMode ? '#facc15' : '#4ade80');
+                  zones.forEach((z, zi) => {
+                    const zp = document.getElementById('wm-zp-' + zi);
+                    if (zp) {
+                      zp.className = 'wm-zpill ' + (z.state === 'ON' ? 'z-on' : (z.state === 'PRE-ON' ? 'z-pre' : (z.state === 'FAILSAFE' ? 'z-flt' : (z.state === 'ESTOP' ? 'z-est' : ''))));
+                      zp.textContent = `Z${zi + 1} N=${z.axleCount}`;
+                    }
+                  });
+                }
+              }
+            );
+            syncWmButtons();
+          } else if (wired3d) {
+            requestAnimationFrame(() => wired3d.onResize());
+          }
+        }
         if (updaters[viewId]) updaters[viewId]();
       }
       document.querySelectorAll('.nav-item[data-view]').forEach(b => b.addEventListener('click', () => navTo(b.dataset.view)));
@@ -279,7 +546,7 @@
         navTo('railway'); openZonePopover(zid);
       });
       updaters.energy = window.OCTOPUS_VIEWS.renderEnergyMonitoring(document.getElementById('view-energy'), sim);
-      window.OCTOPUS_VIEWS.renderHardware(document.getElementById('view-hardware'));
+      window.OCTOPUS_VIEWS.renderHardware(document.getElementById('view-hardware'), () => navTo('parts'));
       window.OCTOPUS_VIEWS.renderSoftware(document.getElementById('view-software'));
       window.OCTOPUS_VIEWS.renderLab(document.getElementById('view-lab'), sim);
       updaters.reports = window.OCTOPUS_VIEWS.renderReports(document.getElementById('view-reports'), sim);
@@ -366,7 +633,42 @@
         const targetHighlight = b.dataset.cam === 'reset' ? document.querySelector('[data-cam="corridor"]') : b;
         if (targetHighlight) targetHighlight.classList.add('active');
         if (scene3d) scene3d.setCameraPreset(b.dataset.cam);
+        if (b.dataset.cam === 'tss') {
+          document.getElementById('tss-pip').classList.add('open');
+          if (!tssPip3d && window.OctopusTssPip3D) {
+            tssPip3d = new window.OctopusTssPip3D(
+              document.getElementById('scene3d-tss-pip'),
+              sim,
+              {
+                onToggleEStop: () => {
+                  sim.setEmergency(!sim.emergencyActive);
+                  document.getElementById('btn-top-estop').classList.toggle('active', sim.emergencyActive);
+                  if (wired3d) { wired3d.setEStop(sim.emergencyActive); }
+                  showToast(sim.emergencyActive ? 'TSS E-STOP — All 3D trains stopped (0V)' : 'TSS E-Stop released', !sim.emergencyActive);
+                },
+                onToggleFault: () => {
+                  sim.sensorFault = !sim.sensorFault;
+                  document.getElementById('btn-top-fault').classList.toggle('active', sim.sensorFault);
+                  if (wired3d) { wired3d.faultMode = sim.sensorFault; if (wired3d.opts.onControlsSync) wired3d.opts.onControlsSync(); }
+                  showToast(sim.sensorFault ? 'TSS FAULT SW — Fail-Safe ALL-ON active' : 'TSS Fault cleared', !sim.sensorFault);
+                },
+                onInspect: (txt) => {
+                  document.getElementById('tss-pip-info-txt').textContent = txt;
+                  document.getElementById('tss-pip-info').classList.add('open');
+                }
+              }
+            );
+          }
+          if (tssPip3d) tssPip3d.setActive(true);
+        }
       }));
+      document.getElementById('tss-pip-info-close').addEventListener('click', () => {
+        document.getElementById('tss-pip-info').classList.remove('open');
+      });
+      document.getElementById('tss-pip-close').addEventListener('click', () => {
+        document.getElementById('tss-pip').classList.remove('open');
+        if (tssPip3d) tssPip3d.setActive(false);
+      });
       document.getElementById('btn-follow-cam').addEventListener('click', (e) => {
         if (!scene3d) return;
         document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('active'));
@@ -378,6 +680,11 @@
         if (!scene3d) return;
         scene3d.showLabels = !scene3d.showLabels;
         e.target.classList.toggle('active', scene3d.showLabels);
+      });
+      document.getElementById('btn-wires').addEventListener('click', e => {
+        if (!scene3d) return;
+        scene3d.showWires = !scene3d.showWires;
+        e.target.classList.toggle('active', scene3d.showWires);
       });
       document.getElementById('btn-conns').addEventListener('click', e => {
         if (!scene3d) return;
@@ -399,12 +706,14 @@
       document.getElementById('btn-top-fault').addEventListener('click', e => {
         sim.sensorFault = !sim.sensorFault;
         e.target.classList.toggle('active', sim.sensorFault);
+        if (wired3d) { wired3d.faultMode = sim.sensorFault; if (wired3d.opts.onControlsSync) wired3d.opts.onControlsSync(); }
         sim.logEvent('SENSOR_FAULT', 'ALL', `Sensor fault = ${sim.sensorFault} (Fail-Safe holds active zones ON).`, sim.sensorFault ? 'ALERT' : 'INFO');
         showToast(sim.sensorFault ? 'SENSOR FAULT ACTIVE — Fail-Safe holds non-faulted zones ON' : 'Sensor fault cleared', !sim.sensorFault);
       });
       document.getElementById('btn-top-estop').addEventListener('click', e => {
         sim.setEmergency(!sim.emergencyActive);
         e.target.classList.toggle('active', sim.emergencyActive);
+        if (wired3d) { wired3d.setEStop(sim.emergencyActive); }
         showToast(sim.emergencyActive ? 'EMERGENCY SAFE-STATE ACTIVE — All trains stopped' : 'Emergency cleared', !sim.emergencyActive);
       });
       document.getElementById('btn-global-reset').addEventListener('click', () => {
@@ -456,6 +765,136 @@
       document.getElementById('jd-play').addEventListener('click', e => { jdPlaying = !jdPlaying; e.target.textContent = jdPlaying ? 'Pause' : 'Play'; });
       document.getElementById('jd-exit').addEventListener('click', stopJudge);
 
+      // 3D Parts Gallery Controls
+      document.querySelectorAll('[data-pf]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-pf]').forEach(x => x.classList.toggle('active', x === btn));
+          if (parts3d) parts3d.setFilter(btn.dataset.pf);
+        });
+      });
+      document.getElementById('btn-parts-spin').addEventListener('click', (e) => {
+        if (!parts3d) return;
+        parts3d.autoSpinParts = !parts3d.autoSpinParts;
+        e.target.classList.toggle('active', parts3d.autoSpinParts);
+      });
+      document.getElementById('btn-parts-orbit').addEventListener('click', (e) => {
+        if (!parts3d) return;
+        parts3d.autoOrbitCam = !parts3d.autoOrbitCam;
+        e.target.classList.toggle('active', parts3d.autoOrbitCam);
+      });
+      document.getElementById('btn-parts-reset').addEventListener('click', () => {
+        if (parts3d) parts3d.resetView();
+      });
+      document.getElementById('parts-pop-close').addEventListener('click', () => {
+        document.getElementById('parts-pop').classList.remove('open');
+      });
+      document.getElementById('parts-pop-all').addEventListener('click', () => {
+        if (parts3d) parts3d.resetView();
+      });
+      document.getElementById('btn-parts-to-wired').addEventListener('click', () => navTo('wired'));
+
+      // Live Wired 3D Working Model Controls
+      document.getElementById('wm-play').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        wired3d.playing = !wired3d.playing;
+        e.target.textContent = wired3d.playing ? 'Running' : 'Paused';
+        e.target.classList.toggle('btn-green', wired3d.playing);
+        e.target.classList.toggle('active', wired3d.playing);
+      });
+      document.getElementById('wm-exp').addEventListener('click', () => {
+        if (!wired3d) return;
+        wired3d.setTrainClass('EXPRESS');
+        document.getElementById('wm-exp').classList.add('active');
+        document.getElementById('wm-frt').classList.remove('active');
+      });
+      document.getElementById('wm-frt').addEventListener('click', () => {
+        if (!wired3d) return;
+        wired3d.setTrainClass('FREIGHT');
+        document.getElementById('wm-frt').classList.add('active');
+        document.getElementById('wm-exp').classList.remove('active');
+      });
+      document.getElementById('wm-fault').addEventListener('click', () => {
+        if (wired3d) wired3d.toggleFault();
+      });
+      document.getElementById('wm-estop').addEventListener('click', () => {
+        if (wired3d) wired3d.toggleEStop();
+      });
+      document.getElementById('wm-speed').addEventListener('input', (e) => {
+        if (wired3d) wired3d.speed = Number(e.target.value);
+      });
+      document.getElementById('wm-wires').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        wired3d.showWires = !wired3d.showWires;
+        e.target.classList.toggle('active', wired3d.showWires);
+      });
+      document.getElementById('wm-labels').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        wired3d.showLabels = !wired3d.showLabels;
+        e.target.classList.toggle('active', wired3d.showLabels);
+      });
+      document.getElementById('wm-orbit').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        wired3d.autoOrbit = !wired3d.autoOrbit;
+        e.target.classList.toggle('active', wired3d.autoOrbit);
+      });
+      document.getElementById('wm-reset').addEventListener('click', () => {
+        if (wired3d) wired3d.resetAll();
+      });
+      document.getElementById('wm-pop-close').addEventListener('click', () => {
+        document.getElementById('wm-pop').classList.remove('open');
+      });
+      document.getElementById('wm-pop-reattach').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        const k = e.target.dataset.modKey;
+        if (k) wired3d.reattachModule(k);
+        else wired3d.reattachAll();
+      });
+      document.getElementById('wm-detach-mode').addEventListener('click', (e) => {
+        if (!wired3d) return;
+        wired3d.pickDetachMode = !wired3d.pickDetachMode;
+        e.target.classList.toggle('active', wired3d.pickDetachMode);
+      });
+      document.getElementById('wm-explode').addEventListener('click', () => {
+        if (wired3d) wired3d.toggleExplode();
+      });
+      document.getElementById('wm-attach-all').addEventListener('click', () => {
+        if (wired3d) wired3d.reattachAll();
+      });
+
+      // Camera bay presets
+      document.querySelectorAll('[data-wcam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!wired3d) return;
+          document.querySelectorAll('[data-wcam]').forEach(x => x.classList.toggle('active', x === btn));
+          wired3d.setCameraPreset(btn.dataset.wcam);
+        });
+      });
+
+      // Wire circuit tracer pills
+      document.querySelectorAll('[data-trace]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          if (!wired3d) return;
+          document.querySelectorAll('[data-trace]').forEach(x => x.classList.toggle('active', x === chip));
+          wired3d.setTraceCircuit(chip.dataset.trace);
+        });
+      });
+
+      // Guided 5-Step Tour
+      const showWmTour = (idx) => {
+        if (!wired3d) return;
+        const res = wired3d.applyTourStep(idx);
+        document.getElementById('wm-tour-bar').classList.add('open');
+        document.getElementById('wm-tour-title').textContent = `STEP ${res.idx + 1} / ${res.total} — ${res.step.title}`;
+        document.getElementById('wm-tour-desc').textContent = res.step.desc;
+      };
+      document.getElementById('wm-tour-btn').addEventListener('click', () => showWmTour(0));
+      document.getElementById('wm-tour-prev').addEventListener('click', () => showWmTour((wired3d ? wired3d.tourIdx : 0) - 1));
+      document.getElementById('wm-tour-next').addEventListener('click', () => showWmTour((wired3d ? wired3d.tourIdx : 0) + 1));
+      document.getElementById('wm-tour-exit').addEventListener('click', () => {
+        document.getElementById('wm-tour-bar').classList.remove('open');
+        if (wired3d) wired3d.resetAll();
+      });
+
       // Initialize 3D Scene last
       let lastTickUi = 0;
       function refreshUi(force = false) {
@@ -473,19 +912,21 @@
         document.getElementById('h-run').textContent = running.length ? running.join(', ') : 'NONE';
         const actCount = Object.values(sim.zones).filter(z => z.status === 'ACTIVE').length;
         document.getElementById('h-act').textContent = `${actCount} / ${DATA.sections.length}`;
-        document.getElementById('h-safe').textContent = sim.emergencyActive ? 'EMERGENCY' : (sim.sensorFault || sim.commFailure ? 'FAIL-SAFE ON' : 'NORMAL');
+        const safeEl = document.getElementById('h-safe');
+        safeEl.textContent = sim.emergencyActive ? 'STATION IS OFF' : (sim.sensorFault || sim.commFailure ? 'FAIL-SAFE ON' : 'NORMAL');
+        safeEl.style.color = sim.emergencyActive ? '#f87171' : (sim.sensorFault || sim.commFailure ? '#facc15' : '#4ade80');
         document.getElementById('h-sig').textContent = `${sim.signalHoldsCount} hold${sim.signalHoldsCount === 1 ? '' : 's'} · ${sim.minTrainSeparationM === 999 ? 'Clear' : sim.minTrainSeparationM + 'm'}`;
 
         DATA.sections.forEach(m => {
           const z = sim.zones[m.id];
           const el = badgeEls[m.id];
           if (el) {
-            el.className = 'sec-badge ' + (z.status === 'FAULT' ? 'fault' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'active' : '')));
-            el.textContent = `${z.shortLabel} · ${z.status === 'FAULT' ? 'FLT' : (z.sharedHold ? 'HOLD' : (z.status === 'ACTIVE' ? 'ON' : 'OFF'))}`;
+            el.className = 'sec-badge ' + (z.status === 'FAULT' ? 'fault' : (z.status === 'SAFE_OFF' ? '' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'active' : ''))));
+            el.textContent = `${z.shortLabel} · ${z.status === 'FAULT' ? 'FLT' : (z.status === 'SAFE_OFF' ? 'OFF' : (z.sharedHold ? 'HOLD' : (z.status === 'ACTIVE' ? 'ON' : 'OFF')))}`;
           }
           const mp = miniEls[m.id];
           if (mp) {
-            mp.className = 'zm-pill ' + (z.status === 'FAULT' ? 'fault' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'on' : '')));
+            mp.className = 'zm-pill ' + (z.status === 'FAULT' ? 'fault' : (z.status === 'SAFE_OFF' ? '' : (z.sharedHold ? 'shared' : (z.status === 'ACTIVE' ? 'on' : ''))));
           }
         });
         document.querySelectorAll('[data-tbtn]').forEach(b => {
@@ -509,6 +950,12 @@
           if (s) s.projectSectionBadges(badgeEls);
         }
       });
+
+      // Open a specific tab via URL hash (e.g. http://localhost:8080/#parts)
+      const hashView = (location.hash || '').replace(/^#/, '');
+      if (hashView && document.getElementById('view-' + hashView)) {
+        navTo(hashView);
+      }
     })();
   </script>
 </body>
